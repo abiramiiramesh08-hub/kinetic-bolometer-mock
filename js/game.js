@@ -884,6 +884,7 @@ class Game {
         twinLanes: this.getCurrentLevel().twinLanes,
         windCoreTheme: this.getCurrentLevel().windCoreTheme,
         centralCore: this.getCurrentLevel().centralCore,
+        corePowered: this.gearSequenceUnlocked,
         relaySensors: this.relaySensors,
         feedbackFlash: this.feedbackFlash,
         exitGate: this.exitGate,

@@ -21,7 +21,7 @@ export class Renderer {
     this.drawDecorativeGears(width, height, time);
     this.drawGlowingMachinery(width, height, time);
     if (options.centralCore) {
-      this.drawCentralEnergyCore(width, height, time);
+      this.drawCentralEnergyCore(width, height, time, Boolean(options.corePowered));
     }
     if (options.relaySensors && options.relaySensors.length > 0) {
       this.drawRelaySensors(options.relaySensors, width, height, time);
@@ -63,11 +63,11 @@ export class Renderer {
     this.drawLightingVignette(width, height, time);
   }
 
-  drawCentralEnergyCore(width, height, time) {
+  drawCentralEnergyCore(width, height, time, corePowered = false) {
     const ctx = this.ctx;
     const cx = width * 0.5;
     const cy = height * 0.54;
-    const pulse = 0.78 + Math.sin(time * 3.8) * 0.22;
+    const pulse = (corePowered ? 1.05 : 0.78) + Math.sin(time * (corePowered ? 6.5 : 3.8)) * 0.22;
 
     ctx.save();
     // Vertical power conduits linking floor to ceiling

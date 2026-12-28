@@ -172,17 +172,19 @@ export const LEVELS = [
       { id: 'S2', order: 2, x: 0.50, y: 0.20 },
       { id: 'S3', order: 3, x: 0.76, y: 0.26 },
     ],
-    // Large rotating drive gears connected to smaller neighbouring gears
+    // Large interconnected gear network (different sizes + coupler ring toward the central wind core)
     gearTrains: [
       [
-        { id: 'u1-drive', x: 0.18, y: 0.42, r: 44, teeth: 14, role: 'drive', seqOrder: 1 },
-        { id: 'u1-idler', x: 0.18, y: 0.42, r: 22, teeth: 8, role: 'idler', offsetX: 64, offsetY: 18 },
-        { id: 'u1-turbine', x: 0.18, y: 0.42, r: 36, teeth: 12, role: 'turbine', offsetX: 118, offsetY: -2 },
+        { id: 'u1-drive', x: 0.16, y: 0.44, r: 44, teeth: 14, role: 'drive', seqOrder: 1 },
+        { id: 'u1-idler', x: 0.16, y: 0.44, r: 22, teeth: 8, role: 'idler', offsetX: 64, offsetY: 18 },
+        { id: 'u1-turbine', x: 0.16, y: 0.44, r: 36, teeth: 12, role: 'turbine', offsetX: 118, offsetY: -2 },
+        { id: 'u1-coupler', x: 0.16, y: 0.44, r: 18, teeth: 7, role: 'idler', offsetX: 168, offsetY: 16 },
       ],
       [
-        { id: 'u2-drive', x: 0.68, y: 0.42, r: 44, teeth: 14, role: 'drive', seqOrder: 2 },
-        { id: 'u2-idler', x: 0.68, y: 0.42, r: 22, teeth: 8, role: 'idler', offsetX: 64, offsetY: 18 },
-        { id: 'u2-turbine', x: 0.68, y: 0.42, r: 36, teeth: 12, role: 'turbine', offsetX: 118, offsetY: -2 },
+        { id: 'u2-drive', x: 0.66, y: 0.44, r: 44, teeth: 14, role: 'drive', seqOrder: 2 },
+        { id: 'u2-idler', x: 0.66, y: 0.44, r: 22, teeth: 8, role: 'idler', offsetX: 64, offsetY: 18 },
+        { id: 'u2-turbine', x: 0.66, y: 0.44, r: 36, teeth: 12, role: 'turbine', offsetX: 118, offsetY: -2 },
+        { id: 'u2-coupler', x: 0.66, y: 0.44, r: 18, teeth: 7, role: 'idler', offsetX: -58, offsetY: 18 },
       ],
     ],
     twinLanes: false,

@@ -81,6 +81,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Animated traveling energy beams connect each activated relay sensor to the **Central Energy Core**
 - Clear out-of-order feedback (`ALIGN S1 FIRST`), red warning ring, error audio/flash, and exit gate gating until all heat targets, gear sequence, and relay sensors are complete
 
+## Phase 17
+- Expanded Level 3 into a larger 8-gear interconnected network (`r: 44`, `r: 22`, `r: 36`, `r: 18` ring couplers) framing the central wind core
+- Each activated gear transfers counter-rotation and inverse radius-ratio speed to its connected neighbouring gears
+- Completing the gear activation mechanism powers up the **Central Energy Core** (`corePowered`), intensifying its glow and pulse rate
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 
