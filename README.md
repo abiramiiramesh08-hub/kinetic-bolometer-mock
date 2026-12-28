@@ -97,6 +97,9 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Added **Defeat** (on timeout) and **Final Victory** screens with instant restart (`R` or button)
 - Final Victory screen after completing all 3 levels displays cumulative **TOTAL TIME**, **LEVELS (3/3)**, **HEAT FOUND**, and **WIND PEAK**
 
+## Phase 20
+- Audited and fixed `loadLevel()` bugs: per-level `timeLimit` now loads correctly for Levels 1–3, cumulative run stats (`runTotalTime`, `runHeatDetected`) are preserved across level transitions, and relay sensor/pause/summary states reset cleanly on restart
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

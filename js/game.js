@@ -290,18 +290,30 @@ class Game {
 
   loadLevel(index) {
     this.currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+    const level = this.getCurrentLevel();
     this.levelCompleteShown = false;
+    this.levelFailed = false;
+    this.isPaused = false;
     this.gearSequenceStep = 0;
     this.gearSequenceUnlocked = false;
     this.gearSequenceWarningTimer = 0;
-    this.levelTimeLeft = LEVELS[0].timeLimit || 90;
-    this.levelFailed = false;
-    this.isPaused = false;
-    this.runTotalTime = 0;
-    this.runHeatDetected = 0;
+    this.relayStep = 0;
+    this.relayWarningTimer = 0;
+    this.windPeak = 0;
+    this.levelTimeLeft = level.timeLimit || 90;
     this.feedbackFlash = { color: '#4ade80', alpha: 0 };
     this.windStreaks = [];
     this.sensor.active = false;
+    if (this.pauseOverlay) {
+      this.pauseOverlay.classList.remove('visible');
+      this.pauseOverlay.classList.add('hidden');
+    }
+    if (this.pauseBtn) {
+      this.pauseBtn.textContent = 'PAUSE';
+    }
+    if (this.completeSummary) {
+      this.completeSummary.innerHTML = '';
+    }
     if (this.completeOverlay) {
       this.completeOverlay.classList.remove('visible');
       this.completeOverlay.classList.add('hidden');
