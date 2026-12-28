@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kinetic Bolometer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-wrapper">
+    <canvas id="game-canvas" aria-label="Kinetic Bolometer Game Canvas"></canvas>
+
+    <!-- Accessible HTML overlay for Title Screen (layered cleanly over canvas) -->
+    <div id="title-overlay" class="overlay visible" role="dialog" aria-label="Title Screen">
+      <div class="title-panel">
+        <div class="hazard-stripe top"></div>
+        <p class="facility-tag">SECTOR 07 // SUB-LEVEL 4</p>
+        <h1 class="game-title">KINETIC<br /><span>BOLOMETER</span></h1>
+        <p class="subtitle">UNDERGROUND INDUSTRIAL CALIBRATION</p>
+        <button id="start-btn" class="industrial-btn" type="button">
+          <span class="btn-led"></span>
+          START GAME
+        </button>
+        <div class="controls-hint">
+          <span>WASD / ARROWS</span> Move &nbsp;&bull;&nbsp; <span>ESC</span> Title
+        </div>
+        <div class="hazard-stripe bottom"></div>
+      </div>
+    </div>
+
+    <!-- Minimal HUD shown during active play -->
+    <div id="hud-overlay" class="hud hidden" aria-hidden="true">
+      <div class="hud-left">
+        <span class="hud-label">UNIT</span>
+        <span class="hud-value">KB-04</span>
+      </div>
+      <div class="hud-center">
+        <span class="hud-status-dot"></span>
+        <span id="hud-status">CHAMBER ACTIVE</span>
+      </div>
+      <div class="hud-right">
+        <span class="hud-label">THERMAL</span>
+        <span id="hud-thermal" class="hud-value amber">38.4&deg;C</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
