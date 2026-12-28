@@ -24,6 +24,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Visible calibration beam that energizes on left-click hold
 - Calibration target node with ray-circle alignment detection, lock-on ring feedback, and live HUD status (`CHAMBER ACTIVE`, `ALIGNED - CLICK`, `BEAM ACTIVE`, `SENSOR LOCKED`)
 
+## Phase 5
+- 4 hidden heat sources placed throughout the first chamber
+- Heat sources stay hidden until the player aims the sensor beam at them and holds left-click to reveal them
+- Glowing amber/red thermal bloom effects and a live `HEAT X/4` counter in the HUD (`ALL SOURCES FOUND` when complete)
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

@@ -1,4 +1,4 @@
-import { GAME_STATES, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG } from './config.js';
+import { GAME_STATES, HEAT_SOURCES_LAYOUT, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 
 class Game {
@@ -10,6 +10,7 @@ class Game {
     this.titleOverlay = document.getElementById('title-overlay');
     this.hudOverlay = document.getElementById('hud-overlay');
     this.hudStatus = document.getElementById('hud-status');
+    this.hudHeatCount = document.getElementById('hud-heat-count');
     this.hudThermal = document.getElementById('hud-thermal');
     this.startBtn = document.getElementById('start-btn');
 
@@ -22,6 +23,7 @@ class Game {
     this.keys = new Set();
     this.jumpQueued = false;
     this.platforms = [];
+    this.heatSources = [];
 
     this.mouseX = this.width * 0.6;
     this.mouseY = this.height * 0.4;
@@ -110,6 +112,18 @@ class Game {
       w: Math.round(p.w * this.width),
       h: p.h,
     }));
+
+    this.heatSources = HEAT_SOURCES_LAYOUT.map((hs, idx) => {
+      const existing = this.heatSources[idx];
+      return {
+        x: Math.round(hs.x * this.width),
+        y: Math.round(hs.y * this.height),
+        radius: hs.radius,
+        label: hs.label,
+        reveal: existing ? existing.reveal : 0,
+        detected: existing ? existing.detected : false,
+      };
+    });
   }
 
   handleResize() {
@@ -303,13 +317,51 @@ class Game {
     this.sensor.beamEndX = ox + dx * hitDist;
     this.sensor.beamEndY = oy + dy * hitDist;
 
+    // Reveal hidden heat sources only when aimed at AND beam is active
+    let detectedCount = 0;
+    for (const hs of this.heatSources) {
+      if (!hs.detected) {
+        let hitting = false;
+        if (this.sensor.active) {
+          const hfx = ox - hs.x;
+          const hfy = oy - hs.y;
+          const hb = 2 * (hfx * dx + hfy * dy);
+          const hc = hfx * hfx + hfy * hfy - hs.radius * hs.radius;
+          const hdisc = hb * hb - 4 * hc;
+          if (hdisc >= 0) {
+            const ht = (-hb - Math.sqrt(hdisc)) * 0.5;
+            if (ht >= 0 && ht <= maxLen) {
+              hitting = true;
+            }
+          }
+        }
+
+        if (hitting) {
+          hs.reveal = Math.min(1, hs.reveal + dt * 2.2);
+          if (hs.reveal >= 1) {
+            hs.detected = true;
+          }
+        } else {
+          hs.reveal = Math.max(0, hs.reveal - dt * 1.4);
+        }
+      }
+
+      if (hs.detected) detectedCount += 1;
+    }
+
+    if (this.hudHeatCount) {
+      this.hudHeatCount.textContent = `${detectedCount}/${this.heatSources.length}`;
+    }
+
     if (this.hudStatus) {
-      if (this.sensor.aligned && this.sensor.active) {
+      if (detectedCount === this.heatSources.length && this.heatSources.length > 0) {
+        this.hudStatus.textContent = 'ALL SOURCES FOUND';
+      } else if (this.sensor.aligned && this.sensor.active) {
         this.hudStatus.textContent = 'SENSOR LOCKED';
       } else if (this.sensor.aligned) {
         this.hudStatus.textContent = 'ALIGNED - CLICK';
       } else if (this.sensor.active) {
-        this.hudStatus.textContent = 'BEAM ACTIVE';
+        this.hudStatus.textContent = 'SCANNING HEAT...';
       } else {
         this.hudStatus.textContent = 'CHAMBER ACTIVE';
       }
@@ -335,7 +387,8 @@ class Game {
       this.player,
       this.particles,
       this.platforms,
-      this.sensor
+      this.sensor,
+      this.heatSources
     );
 
     requestAnimationFrame((t) => this.loop(t));

@@ -57,3 +57,11 @@ export const SENSOR_CONFIG = {
   // Relative position of the calibration target node in the chamber
   nodePos: { x: 0.74, y: 0.36 },
 };
+
+// Hidden heat sources in the first chamber (relative x, y coordinates)
+export const HEAT_SOURCES_LAYOUT = [
+  { x: 0.16, y: 0.44, radius: 24, label: 'PIPE JOINT A' },
+  { x: 0.46, y: 0.38, radius: 24, label: 'VALVE CORE B' },
+  { x: 0.84, y: 0.56, radius: 24, label: 'EXHAUST DUCT C' },
+  { x: 0.56, y: 0.76, radius: 24, label: 'SUB-FLOOR VENT D' },
+];

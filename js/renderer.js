@@ -5,7 +5,7 @@ export class Renderer {
     this.ctx = ctx;
   }
 
-  render(width, height, time, state, player, particles, platforms = [], sensor = null) {
+  render(width, height, time, state, player, particles, platforms = [], sensor = null, heatSources = []) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
 
@@ -18,6 +18,7 @@ export class Renderer {
     this.drawParticles(particles);
 
     if (state === 'PLAYING') {
+      this.drawHeatSources(heatSources, time);
       if (sensor) {
         this.drawCalibrationNode(sensor, time);
         this.drawSensorBeam(player, sensor, time);
@@ -29,6 +30,43 @@ export class Renderer {
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawHeatSources(heatSources, time) {
+    const ctx = this.ctx;
+    for (const hs of heatSources) {
+      if (hs.reveal <= 0.02 && !hs.detected) continue;
+
+      const intensity = hs.detected ? 1 : hs.reveal;
+      const pulse = 0.8 + Math.sin(time * (hs.detected ? 5 : 10) + hs.x) * 0.2;
+      const glowRadius = hs.radius * (1.8 + intensity * 1.1) * pulse;
+
+      // Thermal radial bloom
+      const grad = ctx.createRadialGradient(hs.x, hs.y, 4, hs.x, hs.y, glowRadius);
+      grad.addColorStop(0, `rgba(255, 245, 200, ${0.95 * intensity})`);
+      grad.addColorStop(0.3, `rgba(251, 146, 60, ${0.8 * intensity})`);
+      grad.addColorStop(0.65, `rgba(239, 68, 68, ${0.38 * intensity})`);
+      grad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(hs.x, hs.y, glowRadius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Core ring when revealed
+      ctx.strokeStyle = hs.detected
+        ? `rgba(251, 191, 36, ${0.85 * pulse})`
+        : `rgba(251, 146, 60, ${0.65 * intensity})`;
+      ctx.lineWidth = hs.detected ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.arc(hs.x, hs.y, hs.radius * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Hot inner core dot
+      ctx.fillStyle = `rgba(255, 251, 235, ${intensity})`;
+      ctx.beginPath();
+      ctx.arc(hs.x, hs.y, 5 + intensity * 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   drawCalibrationNode(sensor, time) {
