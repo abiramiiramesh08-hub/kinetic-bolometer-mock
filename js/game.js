@@ -26,6 +26,7 @@ class Game {
     this.completeTag = document.getElementById('complete-tag');
     this.completeTitle = document.getElementById('complete-title');
     this.completeSubtitle = document.getElementById('complete-subtitle');
+    this.completeSummary = document.getElementById('complete-summary');
     this.nextLevelBtn = document.getElementById('next-level-btn');
 
     this.state = GAME_STATES.TITLE;
@@ -53,6 +54,8 @@ class Game {
     this.windStreaks = [];
     this.windStrength = 0;
     this.windIsGust = false;
+    this.windPeak = 0;
+    this.exitGate = null;
 
     this.mouseX = this.width * 0.6;
     this.mouseY = this.height * 0.4;
@@ -248,8 +251,8 @@ class Game {
   advanceFromCompleteOverlay() {
     if (this.levelFailed) {
       this.loadLevel(this.currentLevelIndex);
-    } else if (this.currentLevelIndex === 0 && this.level2Unlocked) {
-      this.loadLevel(1);
+    } else if (this.currentLevelIndex < LEVELS.length - 1) {
+      this.loadLevel(this.currentLevelIndex + 1);
     } else {
       this.loadLevel(0);
     }
@@ -569,6 +572,7 @@ class Game {
     }
     this.windStrength += (targetWind - this.windStrength) * Math.min(1, dt * 2.5);
     this.windIsGust = this.windStrength >= 0.45;
+    if (this.windStrength > this.windPeak) this.windPeak = this.windStrength;
 
     if (this.hudWindBar) {
       this.hudWindBar.style.width = `${Math.round(this.windStrength * 100)}%`;
@@ -715,22 +719,58 @@ class Game {
       this.hudGears.textContent = `${activatedGears}/${this.gearTrains.length}`;
     }
 
-    // Unlock next area when all heat targets are found (and gear sequence is complete if required)
+    // Unlock final chamber exit only when ALL objectives are complete
     const allFound = detectedCount === this.heatSources.length && this.heatSources.length > 0;
     const sequenceReady = !level.requireGearSequence || this.gearSequenceUnlocked;
-    if (allFound && sequenceReady && !this.levelCompleteShown) {
+    const objectivesComplete = allFound && sequenceReady;
+
+    if (level.exitPos) {
+      const gw = level.exitPos.w || 46;
+      const gh = level.exitPos.h || 72;
+      this.exitGate = {
+        x: Math.round(level.exitPos.x * this.width - gw * 0.5),
+        y: Math.round(floorY - gh),
+        w: gw,
+        h: gh,
+        unlocked: objectivesComplete,
+      };
+    } else {
+      this.exitGate = null;
+    }
+
+    const playerAtExit = !this.exitGate || (
+      this.exitGate.unlocked &&
+      p.x + p.w > this.exitGate.x &&
+      p.x < this.exitGate.x + this.exitGate.w &&
+      p.y + p.h > this.exitGate.y
+    );
+
+    if (objectivesComplete && playerAtExit && !this.levelCompleteShown) {
       this.levelCompleteShown = true;
       this.levelFailed = false;
       soundFX.playComplete();
       this.triggerFlash('#4ade80', 0.7);
+      if (this.completeSummary) {
+        this.completeSummary.innerHTML = [
+          `<div class="summary-item"><span>TIME LEFT</span><strong>${this.formatTime(this.levelTimeLeft)}</strong></div>`,
+          `<div class="summary-item"><span>TARGETS</span><strong>${detectedCount}/${this.heatSources.length}</strong></div>`,
+          `<div class="summary-item"><span>GEARS</span><strong>${activatedGears}/${this.gearTrains.length}</strong></div>`,
+          `<div class="summary-item"><span>WIND PEAK</span><strong>${Math.round(this.windPeak * 100)}%</strong></div>`,
+        ].join('');
+      }
       if (this.currentLevelIndex === 0) {
         this.level2Unlocked = true;
         if (this.completeTag) this.completeTag.textContent = 'CHAMBER 01 CLEARED';
         if (this.completeTitle) this.completeTitle.innerHTML = 'THE TWIN GEAR<br /><span>CHAMBERS</span>';
         if (this.completeSubtitle) this.completeSubtitle.textContent = 'LEVEL 2 UNLOCKED';
         if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>ENTER LEVEL 2';
-      } else {
+      } else if (this.currentLevelIndex === 1) {
         if (this.completeTag) this.completeTag.textContent = 'CHAMBER 02 CLEARED';
+        if (this.completeTitle) this.completeTitle.innerHTML = 'THE REACTOR<br /><span>CORE</span>';
+        if (this.completeSubtitle) this.completeSubtitle.textContent = 'LEVEL 3 UNLOCKED';
+        if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>CONTINUE TO LEVEL 3';
+      } else {
+        if (this.completeTag) this.completeTag.textContent = 'CHAMBER 03 CLEARED';
         if (this.completeTitle) this.completeTitle.innerHTML = 'FACILITY<br /><span>CALIBRATED</span>';
         if (this.completeSubtitle) this.completeSubtitle.textContent = 'ALL CHAMBERS COMPLETE';
         if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>REPLAY LEVEL 1';
@@ -787,7 +827,7 @@ class Game {
       this.heatSources,
       this.gearTrain,
       this.windStreaks,
-      { twinLanes: this.getCurrentLevel().twinLanes, feedbackFlash: this.feedbackFlash }
+      { twinLanes: this.getCurrentLevel().twinLanes, feedbackFlash: this.feedbackFlash, exitGate: this.exitGate }
     );
 
     requestAnimationFrame((t) => this.loop(t));

@@ -141,5 +141,40 @@ export const LEVELS = [
       ],
     ],
     twinLanes: true,
+    exitPos: { x: 0.92, w: 46, h: 72 },
+  },
+  {
+    id: 3,
+    name: 'THE REACTOR CORE',
+    timeLimit: 135,
+    platforms: [
+      { x: 0.06, y: 0.70, w: 0.16, h: 16 },
+      { x: 0.28, y: 0.58, w: 0.16, h: 16, move: { axis: 'y', range: 0.08, speed: 1.7, phase: 0 } },
+      { x: 0.48, y: 0.46, w: 0.16, h: 16 },
+      { x: 0.68, y: 0.56, w: 0.14, h: 16, move: { axis: 'x', range: 0.05, speed: 1.6, phase: 1.5 } },
+      { x: 0.80, y: 0.70, w: 0.16, h: 16 },
+    ],
+    nodePos: { x: 0.56, y: 0.26 },
+    heatSources: [
+      { id: 'C1', x: 0.14, y: 0.48, radius: 24, label: 'CORE A' },
+      { id: 'C2', x: 0.56, y: 0.34, radius: 24, label: 'CORE B' },
+      { id: 'C3', x: 0.84, y: 0.48, radius: 24, label: 'CORE C' },
+    ],
+    requireGearSequence: true,
+    gearSequenceThreshold: 1.8,
+    gearTrains: [
+      [
+        { id: 'c1-drive', x: 0.20, y: 0.42, r: 34, teeth: 12, role: 'drive', seqOrder: 1 },
+        { id: 'c1-idler', x: 0.20, y: 0.42, r: 18, teeth: 7, role: 'idler', offsetX: 50, offsetY: 14 },
+        { id: 'c1-turbine', x: 0.20, y: 0.42, r: 28, teeth: 10, role: 'turbine', offsetX: 94, offsetY: -2 },
+      ],
+      [
+        { id: 'c2-drive', x: 0.66, y: 0.38, r: 34, teeth: 12, role: 'drive', seqOrder: 2 },
+        { id: 'c2-idler', x: 0.66, y: 0.38, r: 18, teeth: 7, role: 'idler', offsetX: 50, offsetY: 14 },
+        { id: 'c2-turbine', x: 0.66, y: 0.38, r: 28, teeth: 10, role: 'turbine', offsetX: 94, offsetY: -2 },
+      ],
+    ],
+    twinLanes: false,
+    exitPos: { x: 0.92, w: 46, h: 72 },
   },
 ];

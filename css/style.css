@@ -352,6 +352,30 @@ body {
   color: #f87171;
 }
 
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 0 auto 22px;
+  max-width: 340px;
+  font-family: Consolas, 'Courier New', monospace;
+  font-size: 0.74rem;
+  letter-spacing: 0.1em;
+}
+
+.summary-item {
+  padding: 7px 10px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid #334155;
+  color: #94a3b8;
+  display: flex;
+  justify-content: space-between;
+}
+
+.summary-item strong {
+  color: var(--cyan);
+}
+
 .hud-status-dot {
   width: 8px;
   height: 8px;

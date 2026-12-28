@@ -19,6 +19,9 @@ export class Renderer {
     this.drawInteractiveGearTrain(gearTrain, time);
     this.drawWindEffects(windStreaks);
     this.drawPlatforms(platforms);
+    if (options.exitGate) {
+      this.drawExitGate(options.exitGate, time);
+    }
     this.drawFloor(width, height);
     this.drawParticles(particles);
 
@@ -44,6 +47,45 @@ export class Renderer {
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawExitGate(gate, time) {
+    const ctx = this.ctx;
+    const { x, y, w, h, unlocked } = gate;
+    const pulse = 0.65 + Math.sin(time * (unlocked ? 6 : 2.5)) * 0.35;
+
+    // Steel blast frame
+    ctx.fillStyle = PALETTE.steelDark;
+    ctx.fillRect(x - 6, y - 6, w + 12, h + 6);
+    ctx.strokeStyle = unlocked ? '#4ade80' : '#f87171';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x - 6, y - 6, w + 12, h + 6);
+
+    // Interior door or open energy portal
+    if (unlocked) {
+      const portal = ctx.createLinearGradient(x, y, x, y + h);
+      portal.addColorStop(0, `rgba(74, 222, 128, ${0.45 * pulse})`);
+      portal.addColorStop(1, `rgba(56, 189, 248, ${0.75 * pulse})`);
+      ctx.fillStyle = portal;
+      ctx.fillRect(x, y, w, h);
+    } else {
+      ctx.fillStyle = '#1e293b';
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = '#475569';
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.5, y);
+      ctx.lineTo(x + w * 0.5, y + h);
+      ctx.stroke();
+    }
+
+    // Status badge above exit
+    ctx.save();
+    ctx.font = '700 10px Consolas, monospace';
+    ctx.textAlign = 'center';
+    const label = unlocked ? 'EXIT OPEN' : 'LOCKED';
+    ctx.fillStyle = unlocked ? '#86efac' : '#fca5a5';
+    ctx.fillText(label, x + w * 0.5, y - 12);
+    ctx.restore();
   }
 
   drawTwinChamberDivider(width, height, time) {

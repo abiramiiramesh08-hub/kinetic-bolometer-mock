@@ -66,6 +66,12 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Visual screen-edge feedback flash and synthesized Web Audio API sound effects (`js/audio.js`) for successful locks, sequence errors, and level completion
 - Quick **RESTART** button in the HUD (plus `R` key shortcut) and on the timeout overlay
 
+## Phase 14
+- Added a final chamber **EXIT** blast gate connected to all level objectives (heat targets + required gear sequence)
+- The exit stays **LOCKED** until every objective is completed, then opens as a glowing portal (`EXIT OPEN`) that the player must enter to finish
+- Completion screen now displays a **Performance Summary** grid (`TIME LEFT`, `TARGETS`, `GEARS`, `WIND PEAK`) and a **CONTINUE TO LEVEL 3** button
+- Added Level 3: **The Reactor Core** with 3 heat targets, moving platforms, and twin sequenced gear trains
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 
