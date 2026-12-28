@@ -5,7 +5,7 @@ export class Renderer {
     this.ctx = ctx;
   }
 
-  render(width, height, time, state, player, particles, platforms = []) {
+  render(width, height, time, state, player, particles, platforms = [], sensor = null) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
 
@@ -18,10 +18,123 @@ export class Renderer {
     this.drawParticles(particles);
 
     if (state === 'PLAYING') {
+      if (sensor) {
+        this.drawCalibrationNode(sensor, time);
+        this.drawSensorBeam(player, sensor, time);
+      }
       this.drawPlayer(player, time);
+      if (sensor) {
+        this.drawSensorMechanism(player, sensor);
+      }
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawCalibrationNode(sensor, time) {
+    const ctx = this.ctx;
+    const { nodeX, nodeY, nodeRadius, aligned, active } = sensor;
+    const pulse = 0.75 + Math.sin(time * (aligned ? 8 : 3)) * 0.25;
+
+    // Outer lock-on feedback ring
+    const ringColor = aligned
+      ? (active ? 'rgba(56, 189, 248, 0.95)' : 'rgba(251, 191, 36, 0.85)')
+      : 'rgba(96, 165, 250, 0.35)';
+    ctx.strokeStyle = ringColor;
+    ctx.lineWidth = aligned ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(nodeX, nodeY, nodeRadius + (aligned ? 8 * pulse : 4), 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Node housing
+    ctx.fillStyle = PALETTE.steelDark;
+    ctx.beginPath();
+    ctx.arc(nodeX, nodeY, nodeRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.steelLight;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Inner glowing core
+    ctx.fillStyle = aligned
+      ? (active ? '#e0f2fe' : PALETTE.amberBright)
+      : PALETTE.cobaltBright;
+    ctx.beginPath();
+    ctx.arc(nodeX, nodeY, nodeRadius * 0.48, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  drawSensorBeam(player, sensor, time) {
+    const ctx = this.ctx;
+    const ox = player.x + player.w * 0.5;
+    const oy = player.y + player.h * 0.45;
+    const { angle, beamEndX, beamEndY, active, aligned } = sensor;
+
+    ctx.save();
+    // Outer soft beam glow
+    ctx.strokeStyle = active
+      ? (aligned ? 'rgba(56, 189, 248, 0.55)' : 'rgba(251, 191, 36, 0.4)')
+      : (aligned ? 'rgba(251, 191, 36, 0.25)' : 'rgba(96, 165, 250, 0.16)');
+    ctx.lineWidth = active ? 10 + Math.sin(time * 24) * 2 : 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(beamEndX, beamEndY);
+    ctx.stroke();
+
+    // Crisp inner laser line
+    ctx.strokeStyle = active
+      ? (aligned ? '#e0f2fe' : PALETTE.amberBright)
+      : (aligned ? PALETTE.amberBright : 'rgba(147, 197, 253, 0.65)');
+    ctx.lineWidth = active ? 2.5 : 1.5;
+    ctx.beginPath();
+    ctx.moveTo(ox, oy);
+    ctx.lineTo(beamEndX, beamEndY);
+    ctx.stroke();
+
+    // Impact spark dot at beam endpoint
+    if (active || aligned) {
+      ctx.fillStyle = aligned ? '#e0f2fe' : PALETTE.amberBright;
+      ctx.beginPath();
+      ctx.arc(beamEndX, beamEndY, active ? 5 : 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Keep unused variable referenced cleanly
+    void angle;
+  }
+
+  drawSensorMechanism(player, sensor) {
+    const ctx = this.ctx;
+    const ox = player.x + player.w * 0.5;
+    const oy = player.y + player.h * 0.45;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(sensor.angle);
+
+    // Rotating mount hub
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Sensor emitter barrel
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(2, -4, 18, 8);
+    ctx.strokeRect(2, -4, 18, 8);
+
+    // Emitter lens
+    ctx.fillStyle = sensor.active
+      ? (sensor.aligned ? '#e0f2fe' : PALETTE.amberBright)
+      : PALETTE.cyan;
+    ctx.fillRect(18, -3, 4, 6);
+
+    ctx.restore();
   }
 
   drawDecorativeGears(width, height, time) {

@@ -19,6 +19,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Glowing cobalt reactor columns with containment rings
 - Decorative rotating interlocking gears mounted in the background wall
 
+## Phase 4
+- Mouse-aimed rotating radiant sensor mechanism mounted on the player
+- Visible calibration beam that energizes on left-click hold
+- Calibration target node with ray-circle alignment detection, lock-on ring feedback, and live HUD status (`CHAMBER ACTIVE`, `ALIGNED - CLICK`, `BEAM ACTIVE`, `SENSOR LOCKED`)
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

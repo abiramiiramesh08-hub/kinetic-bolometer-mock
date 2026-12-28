@@ -50,3 +50,10 @@ export const PARTICLE_CONFIG = {
   dustCount: 45,
   steamCount: 18,
 };
+
+export const SENSOR_CONFIG = {
+  beamLength: 520,
+  nodeRadius: 22,
+  // Relative position of the calibration target node in the chamber
+  nodePos: { x: 0.74, y: 0.36 },
+};

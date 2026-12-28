@@ -1,4 +1,4 @@
-import { GAME_STATES, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG } from './config.js';
+import { GAME_STATES, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 
 class Game {
@@ -9,6 +9,7 @@ class Game {
 
     this.titleOverlay = document.getElementById('title-overlay');
     this.hudOverlay = document.getElementById('hud-overlay');
+    this.hudStatus = document.getElementById('hud-status');
     this.hudThermal = document.getElementById('hud-thermal');
     this.startBtn = document.getElementById('start-btn');
 
@@ -21,6 +22,19 @@ class Game {
     this.keys = new Set();
     this.jumpQueued = false;
     this.platforms = [];
+
+    this.mouseX = this.width * 0.6;
+    this.mouseY = this.height * 0.4;
+    this.sensor = {
+      angle: 0,
+      active: false,
+      aligned: false,
+      nodeX: 0,
+      nodeY: 0,
+      nodeRadius: SENSOR_CONFIG.nodeRadius,
+      beamEndX: 0,
+      beamEndY: 0,
+    };
 
     this.player = {
       x: 120,
@@ -71,6 +85,21 @@ class Game {
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.key.toLowerCase());
+    });
+
+    this.canvas.addEventListener('mousemove', (e) => {
+      this.mouseX = e.clientX;
+      this.mouseY = e.clientY;
+    });
+
+    this.canvas.addEventListener('mousedown', (e) => {
+      if (e.button === 0 && this.state === GAME_STATES.PLAYING) {
+        this.sensor.active = true;
+      }
+    });
+
+    window.addEventListener('mouseup', () => {
+      this.sensor.active = false;
     });
   }
 
@@ -243,9 +272,53 @@ class Game {
       p.onGround = true;
     }
 
+    // Update radiant sensor aim, beam endpoint, and calibration node alignment
+    const ox = p.x + p.w * 0.5;
+    const oy = p.y + p.h * 0.45;
+    this.sensor.angle = Math.atan2(this.mouseY - oy, this.mouseX - ox);
+    this.sensor.nodeX = this.width * SENSOR_CONFIG.nodePos.x;
+    this.sensor.nodeY = this.height * SENSOR_CONFIG.nodePos.y;
+
+    const dx = Math.cos(this.sensor.angle);
+    const dy = Math.sin(this.sensor.angle);
+    const maxLen = SENSOR_CONFIG.beamLength;
+
+    // Ray-circle check against calibration node
+    const fx = ox - this.sensor.nodeX;
+    const fy = oy - this.sensor.nodeY;
+    const b = 2 * (fx * dx + fy * dy);
+    const c = fx * fx + fy * fy - this.sensor.nodeRadius * this.sensor.nodeRadius;
+    const disc = b * b - 4 * c;
+    let hitDist = maxLen;
+    this.sensor.aligned = false;
+
+    if (disc >= 0) {
+      const t = (-b - Math.sqrt(disc)) * 0.5;
+      if (t >= 0 && t <= maxLen) {
+        hitDist = t;
+        this.sensor.aligned = true;
+      }
+    }
+
+    this.sensor.beamEndX = ox + dx * hitDist;
+    this.sensor.beamEndY = oy + dy * hitDist;
+
+    if (this.hudStatus) {
+      if (this.sensor.aligned && this.sensor.active) {
+        this.hudStatus.textContent = 'SENSOR LOCKED';
+      } else if (this.sensor.aligned) {
+        this.hudStatus.textContent = 'ALIGNED - CLICK';
+      } else if (this.sensor.active) {
+        this.hudStatus.textContent = 'BEAM ACTIVE';
+      } else {
+        this.hudStatus.textContent = 'CHAMBER ACTIVE';
+      }
+    }
+
     // Update subtle thermal readout based on movement speed
     const speed = Math.hypot(p.vx, p.vy * 0.4);
-    const temp = (38.2 + (speed / PLAYER_CONFIG.moveSpeed) * 14.5 + Math.sin(this.elapsed * 2) * 0.3).toFixed(1);
+    const beamHeat = this.sensor.active ? (this.sensor.aligned ? 18 : 9) : 0;
+    const temp = (38.2 + (speed / PLAYER_CONFIG.moveSpeed) * 14.5 + beamHeat + Math.sin(this.elapsed * 2) * 0.3).toFixed(1);
     this.hudThermal.textContent = `${temp}°C`;
   }
 
@@ -261,7 +334,8 @@ class Game {
       this.state,
       this.player,
       this.particles,
-      this.platforms
+      this.platforms,
+      this.sensor
     );
 
     requestAnimationFrame((t) => this.loop(t));
