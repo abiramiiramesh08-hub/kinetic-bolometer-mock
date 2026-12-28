@@ -150,6 +150,40 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(hs.x, hs.y, 5 + intensity * 3, 0, Math.PI * 2);
       ctx.fill();
+
+      // Individual scan progress arc while revealing
+      if (!hs.detected && hs.reveal > 0.05) {
+        ctx.strokeStyle = PALETTE.amberBright;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(
+          hs.x,
+          hs.y,
+          hs.radius + 8,
+          -Math.PI * 0.5,
+          -Math.PI * 0.5 + Math.PI * 2 * hs.reveal
+        );
+        ctx.stroke();
+      }
+
+      // Individual target indicator badge above the source
+      if (hs.id || hs.detected || hs.reveal > 0.15) {
+        ctx.save();
+        ctx.font = '700 10px Consolas, monospace';
+        ctx.textAlign = 'center';
+        const tag = hs.detected
+          ? `${hs.id || 'HEAT'} LOCKED`
+          : `${hs.id || 'HEAT'} ${Math.round(hs.reveal * 100)}%`;
+        const tagW = ctx.measureText(tag).width + 10;
+        ctx.fillStyle = hs.detected ? 'rgba(20, 83, 45, 0.85)' : 'rgba(15, 23, 42, 0.82)';
+        ctx.strokeStyle = hs.detected ? '#4ade80' : PALETTE.amberBright;
+        ctx.lineWidth = 1;
+        ctx.fillRect(hs.x - tagW * 0.5, hs.y - hs.radius - 26, tagW, 16);
+        ctx.strokeRect(hs.x - tagW * 0.5, hs.y - hs.radius - 26, tagW, 16);
+        ctx.fillStyle = hs.detected ? '#86efac' : PALETTE.amberBright;
+        ctx.fillText(tag, hs.x, hs.y - hs.radius - 15);
+        ctx.restore();
+      }
     }
   }
 

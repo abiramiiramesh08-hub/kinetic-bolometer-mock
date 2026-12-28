@@ -101,12 +101,10 @@ export const LEVELS = [
       { x: 0.79, y: 0.44, w: 0.16, h: 16 }, // Right lane high perch
     ],
     nodePos: { x: 0.50, y: 0.28 },
+    // Two separate hidden heat targets (one per chamber lane)
     heatSources: [
-      { x: 0.12, y: 0.52, radius: 22, label: 'LEFT INTAKE A' },
-      { x: 0.34, y: 0.38, radius: 22, label: 'CHAMBER ARCH B' },
-      { x: 0.68, y: 0.46, radius: 22, label: 'TURBINE DUCT C' },
-      { x: 0.87, y: 0.30, radius: 22, label: 'UPPER VENT D' },
-      { x: 0.72, y: 0.74, radius: 22, label: 'RIGHT SUMP E' },
+      { id: 'T1', x: 0.14, y: 0.52, radius: 26, label: 'WEST CORE T1' },
+      { id: 'T2', x: 0.85, y: 0.34, radius: 26, label: 'EAST CORE T2' },
     ],
     // Two independent wind turbine gear trains (one per chamber lane)
     gearTrains: [

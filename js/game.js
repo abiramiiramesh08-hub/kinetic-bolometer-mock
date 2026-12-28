@@ -11,6 +11,7 @@ class Game {
     this.hudOverlay = document.getElementById('hud-overlay');
     this.hudLevel = document.getElementById('hud-level');
     this.hudStatus = document.getElementById('hud-status');
+    this.hudTargets = document.getElementById('hud-targets');
     this.hudHeatCount = document.getElementById('hud-heat-count');
     this.hudThermal = document.getElementById('hud-thermal');
     this.startBtn = document.getElementById('start-btn');
@@ -143,6 +144,7 @@ class Game {
     this.heatSources = heatLayout.map((hs, idx) => {
       const existing = !resetState ? this.heatSources[idx] : null;
       return {
+        id: hs.id || `H${idx + 1}`,
         x: Math.round(hs.x * this.width),
         y: Math.round(hs.y * this.height),
         radius: hs.radius,
@@ -428,6 +430,25 @@ class Game {
 
     if (this.hudHeatCount) {
       this.hudHeatCount.textContent = `${detectedCount}/${this.heatSources.length}`;
+    }
+
+    // Update individual target status indicators in the HUD
+    if (this.hudTargets) {
+      const html = this.heatSources
+        .map((hs) => {
+          const id = hs.id || 'H';
+          if (hs.detected) {
+            return `<span class="target-pill locked">${id}: LOCKED</span>`;
+          }
+          if (hs.reveal > 0.05) {
+            return `<span class="target-pill scanning">${id}: ${Math.round(hs.reveal * 100)}%</span>`;
+          }
+          return `<span class="target-pill">${id}: --</span>`;
+        })
+        .join('');
+      if (this.hudTargets.innerHTML !== html) {
+        this.hudTargets.innerHTML = html;
+      }
     }
 
     // Update all interactive gear trains (Level 1 has 1, Level 2 Twin Chambers has 2)

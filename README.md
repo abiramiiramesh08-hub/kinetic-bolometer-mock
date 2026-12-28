@@ -36,9 +36,14 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 
 ## Phase 8
 - Added Level 2: **The Twin Gear Chambers**, unlocked automatically once all heat sources in Level 1 are detected
-- Two connected chamber lanes (`LANE A // WEST` and `LANE B // EAST`) with an upper bulkhead divider, open archway connector, varied platform heights, and 5 hidden heat sources
+- Two connected chamber lanes (`LANE A // WEST` and `LANE B // EAST`) with an upper bulkhead divider, open archway connector, and varied platform heights
 - Two independent wind turbine gear trains (one per lane) with wind energy streaks and jump-stream boosts
 - HUD level indicator (`LVL 1` / `LVL 2`) and chamber-cleared unlock overlay (`ENTER LEVEL 2` / `REPLAY LEVEL 1`)
+
+## Phase 9
+- Level 2 features two separate hidden heat targets (`WEST CORE T1` and `EAST CORE T2`), one in each chamber lane
+- Both targets must be revealed and locked using active radiant sensor alignment to complete Level 2
+- Individual target indicators shown both on-canvas (scan progress arc + badge) and in the HUD (`T1: --` / `T1: 45%` / `T1: LOCKED`) alongside overall progress (`HEAT X/2`)
 
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
