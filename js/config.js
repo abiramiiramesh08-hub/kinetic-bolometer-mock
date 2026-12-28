@@ -106,17 +106,20 @@ export const LEVELS = [
       { id: 'T1', x: 0.14, y: 0.52, radius: 26, label: 'WEST CORE T1' },
       { id: 'T2', x: 0.85, y: 0.34, radius: 26, label: 'EAST CORE T2' },
     ],
-    // Two independent wind turbine gear trains (one per chamber lane)
+    // Two main drive gears connected to smaller neighbouring gears
+    // Sequence: activate West main gear (1) then East main gear (2) to unlock the next area
+    requireGearSequence: true,
+    gearSequenceThreshold: 1.6,
     gearTrains: [
       [
-        { id: 'l-drive', x: 0.16, y: 0.44, r: 30, teeth: 10, role: 'drive' },
-        { id: 'l-idler', x: 0.16, y: 0.44, r: 22, teeth: 8, role: 'idler', offsetX: 48, offsetY: 14 },
-        { id: 'l-turbine', x: 0.16, y: 0.44, r: 36, teeth: 12, role: 'turbine', offsetX: 100, offsetY: -2 },
+        { id: 'l-drive', x: 0.16, y: 0.44, r: 34, teeth: 12, role: 'drive', seqOrder: 1 },
+        { id: 'l-idler', x: 0.16, y: 0.44, r: 18, teeth: 7, role: 'idler', offsetX: 50, offsetY: 14 },
+        { id: 'l-turbine', x: 0.16, y: 0.44, r: 28, teeth: 10, role: 'turbine', offsetX: 94, offsetY: -2 },
       ],
       [
-        { id: 'r-drive', x: 0.62, y: 0.36, r: 30, teeth: 10, role: 'drive' },
-        { id: 'r-idler', x: 0.62, y: 0.36, r: 22, teeth: 8, role: 'idler', offsetX: 48, offsetY: 14 },
-        { id: 'r-turbine', x: 0.62, y: 0.36, r: 36, teeth: 12, role: 'turbine', offsetX: 100, offsetY: -2 },
+        { id: 'r-drive', x: 0.62, y: 0.36, r: 34, teeth: 12, role: 'drive', seqOrder: 2 },
+        { id: 'r-idler', x: 0.62, y: 0.36, r: 18, teeth: 7, role: 'idler', offsetX: 50, offsetY: 14 },
+        { id: 'r-turbine', x: 0.62, y: 0.36, r: 28, teeth: 10, role: 'turbine', offsetX: 94, offsetY: -2 },
       ],
     ],
     twinLanes: true,

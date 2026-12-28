@@ -45,6 +45,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Both targets must be revealed and locked using active radiant sensor alignment to complete Level 2
 - Individual target indicators shown both on-canvas (scan progress arc + badge) and in the HUD (`T1: --` / `T1: 45%` / `T1: LOCKED`) alongside overall progress (`HEAT X/2`)
 
+## Phase 10
+- Two larger main drive gears (`r: 34`) connected to smaller neighbouring idler (`r: 18`) and turbine (`r: 28`) gears in Level 2
+- Rotation transfers between meshed gears with opposite direction and inverse radius-ratio speed (`curr.omega = -prev.omega * (prev.r / curr.r)`)
+- Required gear activation sequence (`SEQ 1` → `SEQ 2`) with on-canvas sequence badges, out-of-order warning feedback (`ACTIVATE SEQ 1 FIRST`), and completion gating to unlock the next area
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

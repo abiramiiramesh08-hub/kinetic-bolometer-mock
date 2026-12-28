@@ -92,12 +92,31 @@ export class Renderer {
       this.drawGear(g.x, g.y, g.r, g.teeth, g.angle, color);
 
       // Inner colored hub cap showing role
-      ctx.fillStyle = g.role === 'drive'
-        ? (energy > 0.15 ? PALETTE.cyan : PALETTE.amberBright)
-        : (g.role === 'turbine' && energy > 0.2 ? '#93c5fd' : PALETTE.cobaltBright);
+      ctx.fillStyle = g.seqDone
+        ? '#4ade80'
+        : g.role === 'drive'
+          ? (energy > 0.15 ? PALETTE.cyan : PALETTE.amberBright)
+          : (g.role === 'turbine' && energy > 0.2 ? '#93c5fd' : PALETTE.cobaltBright);
       ctx.beginPath();
       ctx.arc(g.x, g.y, g.r * 0.2, 0, Math.PI * 2);
       ctx.fill();
+
+      // Sequence number badge on main drive gears (1, 2)
+      if (g.seqOrder) {
+        ctx.save();
+        ctx.font = '700 11px Consolas, monospace';
+        ctx.textAlign = 'center';
+        const label = g.seqDone ? `${g.seqOrder} OK` : `SEQ ${g.seqOrder}`;
+        const w = ctx.measureText(label).width + 10;
+        ctx.fillStyle = g.seqDone ? 'rgba(20, 83, 45, 0.9)' : 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = g.seqDone ? '#4ade80' : (g.seqWarning ? '#f87171' : PALETTE.amberBright);
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(g.x - w * 0.5, g.y - g.r - 24, w, 16);
+        ctx.strokeRect(g.x - w * 0.5, g.y - g.r - 24, w, 16);
+        ctx.fillStyle = g.seqDone ? '#86efac' : (g.seqWarning ? '#fca5a5' : PALETTE.amberBright);
+        ctx.fillText(label, g.x, g.y - g.r - 12);
+        ctx.restore();
+      }
     }
   }
 

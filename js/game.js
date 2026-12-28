@@ -31,6 +31,9 @@ class Game {
     this.currentLevelIndex = 0;
     this.level2Unlocked = false;
     this.levelCompleteShown = false;
+    this.gearSequenceStep = 0;
+    this.gearSequenceUnlocked = false;
+    this.gearSequenceWarningTimer = 0;
 
     this.keys = new Set();
     this.jumpQueued = false;
@@ -162,6 +165,9 @@ class Game {
         return {
           id: g.id,
           role: g.role,
+          seqOrder: g.seqOrder || null,
+          seqDone: existing ? existing.seqDone : false,
+          seqWarning: false,
           x: Math.round(g.x * this.width + (g.offsetX || 0)),
           y: Math.round(g.y * this.height + (g.offsetY || 0)),
           r: g.r,
@@ -182,6 +188,9 @@ class Game {
   loadLevel(index) {
     this.currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
     this.levelCompleteShown = false;
+    this.gearSequenceStep = 0;
+    this.gearSequenceUnlocked = false;
+    this.gearSequenceWarningTimer = 0;
     this.windStreaks = [];
     this.sensor.active = false;
     if (this.completeOverlay) {
@@ -492,6 +501,24 @@ class Game {
         curr.angle += curr.omega * dt;
       }
 
+      // Check gear activation sequence when required by the level
+      if (level.requireGearSequence && driveGear.seqOrder) {
+        driveGear.seqWarning = false;
+        const threshold = level.gearSequenceThreshold || 1.6;
+        if (Math.abs(driveGear.omega) >= threshold) {
+          if (driveGear.seqOrder === this.gearSequenceStep + 1) {
+            driveGear.seqDone = true;
+            this.gearSequenceStep += 1;
+            if (this.gearSequenceStep >= 2) {
+              this.gearSequenceUnlocked = true;
+            }
+          } else if (driveGear.seqOrder > this.gearSequenceStep + 1) {
+            driveGear.seqWarning = true;
+            this.gearSequenceWarningTimer = 1.0;
+          }
+        }
+      }
+
       const turbine = train[train.length - 1];
       const windPower = turbine ? Math.max(0, Math.abs(turbine.omega) - GEAR_TRAIN_CONFIG.windThreshold) : 0;
       if (windPower > maxWindPower) maxWindPower = windPower;
@@ -528,9 +555,14 @@ class Game {
       }
     }
 
-    // Unlock Level 2 when all Level 1 heat sources are found
+    if (this.gearSequenceWarningTimer > 0) {
+      this.gearSequenceWarningTimer = Math.max(0, this.gearSequenceWarningTimer - dt);
+    }
+
+    // Unlock next area when all heat targets are found (and gear sequence is complete if required)
     const allFound = detectedCount === this.heatSources.length && this.heatSources.length > 0;
-    if (allFound && !this.levelCompleteShown) {
+    const sequenceReady = !level.requireGearSequence || this.gearSequenceUnlocked;
+    if (allFound && sequenceReady && !this.levelCompleteShown) {
       this.levelCompleteShown = true;
       if (this.currentLevelIndex === 0) {
         this.level2Unlocked = true;
@@ -551,8 +583,12 @@ class Game {
     }
 
     if (this.hudStatus) {
-      if (allFound) {
+      if (allFound && sequenceReady) {
         this.hudStatus.textContent = this.currentLevelIndex === 0 ? 'LEVEL 2 UNLOCKED' : 'ALL CHAMBERS COMPLETE';
+      } else if (this.gearSequenceWarningTimer > 0) {
+        this.hudStatus.textContent = 'ACTIVATE SEQ 1 FIRST';
+      } else if (allFound && !sequenceReady) {
+        this.hudStatus.textContent = `SPIN GEAR SEQ ${this.gearSequenceStep + 1}`;
       } else if (driveEnergized) {
         this.hudStatus.textContent = 'DRIVE ENGAGED';
       } else if (maxWindPower > 0.25) {
