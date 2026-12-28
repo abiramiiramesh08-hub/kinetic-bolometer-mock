@@ -1,4 +1,4 @@
-import { GAME_STATES, GEAR_TRAIN_CONFIG, HEAT_SOURCES_LAYOUT, LEVELS, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG } from './config.js';
+import { GAME_STATES, GEAR_TRAIN_CONFIG, HEAT_SOURCES_LAYOUT, LEVELS, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG, WIND_CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 
 class Game {
@@ -14,6 +14,8 @@ class Game {
     this.hudTargets = document.getElementById('hud-targets');
     this.hudHeatCount = document.getElementById('hud-heat-count');
     this.hudThermal = document.getElementById('hud-thermal');
+    this.hudWindBar = document.getElementById('hud-wind-bar');
+    this.hudWindLabel = document.getElementById('hud-wind-label');
     this.startBtn = document.getElementById('start-btn');
 
     this.completeOverlay = document.getElementById('level-complete-overlay');
@@ -42,6 +44,8 @@ class Game {
     this.gearTrains = [];
     this.gearTrain = [];
     this.windStreaks = [];
+    this.windStrength = 0;
+    this.windIsGust = false;
 
     this.mouseX = this.width * 0.6;
     this.mouseY = this.height * 0.4;
@@ -494,6 +498,37 @@ class Game {
       }
     }
 
+    // Update changing underground wind cycle (calm periods <-> strong gusts)
+    const cyclePos = (this.elapsed % WIND_CONFIG.cycleDuration) / WIND_CONFIG.cycleDuration;
+    let targetWind = 0.08;
+    if (cyclePos >= WIND_CONFIG.gustStart && cyclePos <= WIND_CONFIG.gustEnd) {
+      const gustT = (cyclePos - WIND_CONFIG.gustStart) / (WIND_CONFIG.gustEnd - WIND_CONFIG.gustStart);
+      targetWind = 0.25 + Math.sin(gustT * Math.PI) * 0.75; // Smooth bell-curve gust up to 1.0
+    }
+    this.windStrength += (targetWind - this.windStrength) * Math.min(1, dt * 2.5);
+    this.windIsGust = this.windStrength >= 0.45;
+
+    if (this.hudWindBar) {
+      this.hudWindBar.style.width = `${Math.round(this.windStrength * 100)}%`;
+      this.hudWindBar.classList.toggle('gust', this.windIsGust);
+    }
+    if (this.hudWindLabel) {
+      this.hudWindLabel.textContent = this.windIsGust ? 'GUST' : 'CALM';
+    }
+
+    // Emit ambient gust streaks across the chamber during strong gusts
+    if (this.windIsGust && Math.random() < this.windStrength * 0.45) {
+      this.windStreaks.push({
+        x: -40,
+        y: 60 + Math.random() * (floorY - 90),
+        vx: 260 + this.windStrength * 260,
+        len: 40 + Math.random() * 50,
+        width: 1.5 + Math.random() * 1.5,
+        alpha: 0.14 + this.windStrength * 0.22,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
     // Update all interactive gear trains (Level 1 has 1, Level 2 Twin Chambers has 2)
     let driveEnergized = false;
     let maxWindPower = 0;
@@ -519,9 +554,19 @@ class Game {
       }
 
       if (thisDriveEnergized) {
-        driveGear.omega = Math.min(GEAR_TRAIN_CONFIG.maxSpeed, driveGear.omega + GEAR_TRAIN_CONFIG.accel * dt);
+        driveGear.omega = Math.min(
+          GEAR_TRAIN_CONFIG.maxSpeed,
+          driveGear.omega + (GEAR_TRAIN_CONFIG.accel + (this.windIsGust ? WIND_CONFIG.gearBoostAccel * this.windStrength : 0)) * dt
+        );
+      } else if (this.windIsGust) {
+        // Strong gusts build momentum in the gears automatically
+        driveGear.omega = Math.min(
+          GEAR_TRAIN_CONFIG.maxSpeed * 0.85,
+          driveGear.omega + WIND_CONFIG.gearBoostAccel * this.windStrength * dt
+        );
       } else {
-        driveGear.omega *= Math.max(0, 1 - GEAR_TRAIN_CONFIG.damping * dt);
+        // Calm periods gradually drain gear momentum
+        driveGear.omega *= Math.max(0, 1 - WIND_CONFIG.calmDamping * dt);
         if (driveGear.omega < 0.02) driveGear.omega = 0;
       }
 

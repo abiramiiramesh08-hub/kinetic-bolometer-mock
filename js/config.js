@@ -79,6 +79,15 @@ export const GEAR_TRAIN_CONFIG = {
   ],
 };
 
+// Dynamic underground wind cycle (alternating calm periods & strong gusts)
+export const WIND_CONFIG = {
+  cycleDuration: 12, // seconds per full calm -> gust -> calm cycle
+  gustStart: 0.45,   // normalized cycle fraction when gust ramps up
+  gustEnd: 0.85,     // normalized cycle fraction when gust fades back to calm
+  gearBoostAccel: 1.85,
+  calmDamping: 0.55,
+};
+
 export const LEVELS = [
   {
     id: 1,

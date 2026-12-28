@@ -55,6 +55,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Hardened swept vertical collision checks (`prevBottom <= plat.prevY + 10`) and horizontal carry (`p.x += plat.dx`) to prevent falling through moving or static platforms
 - Re-clamped wall and floor boundaries after moving-platform carry
 
+## Phase 12
+- Dynamic wind cycle alternating between **CALM** periods and strong **GUST** surges (`WIND_CONFIG`)
+- Gears gain momentum automatically during gusts (and spin up faster with the radiant sensor beam) and gradually lose momentum during calm periods
+- Live **WIND** energy meter bar and `CALM` / `GUST` indicator added to the HUD, paired with chamber-wide gust streaks
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

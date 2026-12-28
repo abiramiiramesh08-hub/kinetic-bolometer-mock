@@ -304,6 +304,32 @@ body {
   box-shadow: 0 0 8px rgba(34, 197, 94, 0.35);
 }
 
+.wind-meter {
+  display: inline-block;
+  width: 64px;
+  height: 8px;
+  background: #141c27;
+  border: 1px solid #3c4a5d;
+  border-radius: 2px;
+  overflow: hidden;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+
+.wind-meter-fill {
+  display: block;
+  width: 12%;
+  height: 100%;
+  background: linear-gradient(90deg, #38bdf8, #60a5fa);
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+  transition: width 0.08s linear, background 0.2s ease;
+}
+
+.wind-meter-fill.gust {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+}
+
 .hud-status-dot {
   width: 8px;
   height: 8px;
