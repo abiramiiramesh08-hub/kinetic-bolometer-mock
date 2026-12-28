@@ -76,6 +76,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Larger rotating main gears (`r: 44`) connected to smaller idlers (`r: 22`) and turbines (`r: 36`)
 - 6 platforms (static and moving) surrounding the core, plus 4 hidden heat sources (`W1`–`W4`) while keeping all earlier mechanics (radiant sensor, gear sequence, wind gusts/meter, timer, exit gate, and audio/visual feedback) intact
 
+## Phase 16
+- Added 3 fixed radiant relay sensors (`S1`, `S2`, `S3`) in Level 3 that must be aligned in sequence (`S1` → `S2` → `S3`)
+- Animated traveling energy beams connect each activated relay sensor to the **Central Energy Core**
+- Clear out-of-order feedback (`ALIGN S1 FIRST`), red warning ring, error audio/flash, and exit gate gating until all heat targets, gear sequence, and relay sensors are complete
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

@@ -23,6 +23,9 @@ export class Renderer {
     if (options.centralCore) {
       this.drawCentralEnergyCore(width, height, time);
     }
+    if (options.relaySensors && options.relaySensors.length > 0) {
+      this.drawRelaySensors(options.relaySensors, width, height, time);
+    }
     if (options.twinLanes) {
       this.drawTwinChamberDivider(width, height, time);
     }
@@ -104,6 +107,73 @@ export class Renderer {
     ctx.arc(0, 0, 20 * (0.92 + Math.sin(time * 6) * 0.08), 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
+  }
+
+  drawRelaySensors(relaySensors, width, height, time) {
+    const ctx = this.ctx;
+    const coreX = width * 0.5;
+    const coreY = height * 0.54;
+
+    for (const rs of relaySensors) {
+      const pulse = 0.7 + Math.sin(time * (rs.active ? 8 : 3.5) + rs.order) * 0.3;
+
+      // Animated energy beam linking activated relay sensor to the Central Energy Core
+      if (rs.active) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(52, 211, 153, ${0.42 * pulse})`;
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(rs.x, rs.y);
+        ctx.lineTo(coreX, coreY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#ecfdf5';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([12, 10]);
+        ctx.lineDashOffset = -time * 120;
+        ctx.beginPath();
+        ctx.moveTo(rs.x, rs.y);
+        ctx.lineTo(coreX, coreY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      }
+
+      // Outer alignment ring
+      const ringColor = rs.active
+        ? '#4ade80'
+        : (rs.warning ? '#f87171' : 'rgba(251, 191, 36, 0.85)');
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = rs.active ? 3 : 2;
+      ctx.beginPath();
+      ctx.arc(rs.x, rs.y, 18 + (rs.active ? 4 * pulse : 2 * pulse), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Sensor housing
+      ctx.fillStyle = PALETTE.steelDark;
+      ctx.beginPath();
+      ctx.arc(rs.x, rs.y, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = PALETTE.steelLight;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Core lens
+      ctx.fillStyle = rs.active ? '#4ade80' : (rs.warning ? '#f87171' : PALETTE.cyan);
+      ctx.beginPath();
+      ctx.arc(rs.x, rs.y, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Badge label
+      ctx.save();
+      ctx.font = '700 10px Consolas, monospace';
+      ctx.textAlign = 'center';
+      const label = rs.active ? `${rs.id} OK` : `${rs.id}`;
+      ctx.fillStyle = rs.active ? '#86efac' : (rs.warning ? '#fca5a5' : PALETTE.amberBright);
+      ctx.fillText(label, rs.x, rs.y - 24);
+      ctx.restore();
+    }
   }
 
   drawExitGate(gate, time) {

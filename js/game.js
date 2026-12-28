@@ -56,6 +56,9 @@ class Game {
     this.windIsGust = false;
     this.windPeak = 0;
     this.exitGate = null;
+    this.relaySensors = [];
+    this.relayStep = 0;
+    this.relayWarningTimer = 0;
 
     this.mouseX = this.width * 0.6;
     this.mouseY = this.height * 0.4;
@@ -211,6 +214,19 @@ class Game {
     });
 
     this.gearTrain = this.gearTrains.flat();
+
+    const relayDef = level.relaySensors || [];
+    this.relaySensors = relayDef.map((rs, idx) => {
+      const existing = !resetState ? this.relaySensors[idx] : null;
+      return {
+        id: rs.id,
+        order: rs.order,
+        x: Math.round(rs.x * this.width),
+        y: Math.round(rs.y * this.height),
+        active: existing ? existing.active : false,
+        warning: false,
+      };
+    });
 
     if (this.hudLevel) {
       this.hudLevel.textContent = `LVL ${level.id}`;
@@ -719,10 +735,43 @@ class Game {
       this.hudGears.textContent = `${activatedGears}/${this.gearTrains.length}`;
     }
 
+    // Check multiple radiant relay sensors sequence (S1 -> S2 -> S3)
+    if (this.relayWarningTimer > 0) {
+      this.relayWarningTimer = Math.max(0, this.relayWarningTimer - dt);
+    }
+    for (const rs of this.relaySensors) {
+      rs.warning = false;
+      if (rs.active || !this.sensor.active) continue;
+      const rfx = ox - rs.x;
+      const rfy = oy - rs.y;
+      const rb = 2 * (rfx * dx + rfy * dy);
+      const rc = rfx * rfx + rfy * rfy - 24 * 24;
+      const rdisc = rb * rb - 4 * rc;
+      if (rdisc >= 0) {
+        const rt = (-rb - Math.sqrt(rdisc)) * 0.5;
+        if (rt >= 0 && rt <= maxLen) {
+          if (rs.order === this.relayStep + 1) {
+            rs.active = true;
+            this.relayStep += 1;
+            soundFX.playSuccess();
+            this.triggerFlash('#34d399', 0.55);
+          } else {
+            rs.warning = true;
+            if (this.relayWarningTimer <= 0.1) {
+              soundFX.playError();
+              this.triggerFlash('#f87171', 0.5);
+            }
+            this.relayWarningTimer = 0.9;
+          }
+        }
+      }
+    }
+
     // Unlock final chamber exit only when ALL objectives are complete
     const allFound = detectedCount === this.heatSources.length && this.heatSources.length > 0;
     const sequenceReady = !level.requireGearSequence || this.gearSequenceUnlocked;
-    const objectivesComplete = allFound && sequenceReady;
+    const relaysReady = this.relaySensors.length === 0 || this.relayStep >= this.relaySensors.length;
+    const objectivesComplete = allFound && sequenceReady && relaysReady;
 
     if (level.exitPos) {
       const gw = level.exitPos.w || 46;
@@ -782,10 +831,14 @@ class Game {
     }
 
     if (this.hudStatus) {
-      if (allFound && sequenceReady) {
-        this.hudStatus.textContent = this.currentLevelIndex === 0 ? 'LEVEL 2 UNLOCKED' : 'ALL CHAMBERS COMPLETE';
+      if (objectivesComplete) {
+        this.hudStatus.textContent = 'EXIT OPEN';
+      } else if (this.relayWarningTimer > 0) {
+        this.hudStatus.textContent = `ALIGN S${this.relayStep + 1} FIRST`;
       } else if (this.gearSequenceWarningTimer > 0) {
         this.hudStatus.textContent = 'ACTIVATE SEQ 1 FIRST';
+      } else if (allFound && !relaysReady) {
+        this.hudStatus.textContent = `ALIGN SENSOR S${this.relayStep + 1}`;
       } else if (allFound && !sequenceReady) {
         this.hudStatus.textContent = `SPIN GEAR SEQ ${this.gearSequenceStep + 1}`;
       } else if (driveEnergized) {
@@ -831,6 +884,7 @@ class Game {
         twinLanes: this.getCurrentLevel().twinLanes,
         windCoreTheme: this.getCurrentLevel().windCoreTheme,
         centralCore: this.getCurrentLevel().centralCore,
+        relaySensors: this.relaySensors,
         feedbackFlash: this.feedbackFlash,
         exitGate: this.exitGate,
       }

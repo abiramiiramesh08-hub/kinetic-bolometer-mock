@@ -166,6 +166,12 @@ export const LEVELS = [
     ],
     requireGearSequence: true,
     gearSequenceThreshold: 1.8,
+    // Multiple fixed radiant relay sensors to align in sequence (S1 -> S2 -> S3)
+    relaySensors: [
+      { id: 'S1', order: 1, x: 0.24, y: 0.26 },
+      { id: 'S2', order: 2, x: 0.50, y: 0.20 },
+      { id: 'S3', order: 3, x: 0.76, y: 0.26 },
+    ],
     // Large rotating drive gears connected to smaller neighbouring gears
     gearTrains: [
       [
