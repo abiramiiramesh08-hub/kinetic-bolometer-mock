@@ -70,7 +70,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Added a final chamber **EXIT** blast gate connected to all level objectives (heat targets + required gear sequence)
 - The exit stays **LOCKED** until every objective is completed, then opens as a glowing portal (`EXIT OPEN`) that the player must enter to finish
 - Completion screen now displays a **Performance Summary** grid (`TIME LEFT`, `TARGETS`, `GEARS`, `WIND PEAK`) and a **CONTINUE TO LEVEL 3** button
-- Added Level 3: **The Reactor Core** with 3 heat targets, moving platforms, and twin sequenced gear trains
+## Phase 15
+- Upgraded Level 3 to **Ultimate Wind Core** with a visually distinct emerald/teal reactor theme (`windCoreTheme: true`)
+- Added a pulsing **Central Energy Core** with rotating containment rings and vertical power conduits
+- Larger rotating main gears (`r: 44`) connected to smaller idlers (`r: 22`) and turbines (`r: 36`)
+- 6 platforms (static and moving) surrounding the core, plus 4 hidden heat sources (`W1`–`W4`) while keeping all earlier mechanics (radiant sensor, gear sequence, wind gusts/meter, timer, exit gate, and audio/visual feedback) intact
 
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:

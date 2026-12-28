@@ -766,7 +766,7 @@ class Game {
         if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>ENTER LEVEL 2';
       } else if (this.currentLevelIndex === 1) {
         if (this.completeTag) this.completeTag.textContent = 'CHAMBER 02 CLEARED';
-        if (this.completeTitle) this.completeTitle.innerHTML = 'THE REACTOR<br /><span>CORE</span>';
+        if (this.completeTitle) this.completeTitle.innerHTML = 'ULTIMATE<br /><span>WIND CORE</span>';
         if (this.completeSubtitle) this.completeSubtitle.textContent = 'LEVEL 3 UNLOCKED';
         if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>CONTINUE TO LEVEL 3';
       } else {
@@ -827,7 +827,13 @@ class Game {
       this.heatSources,
       this.gearTrain,
       this.windStreaks,
-      { twinLanes: this.getCurrentLevel().twinLanes, feedbackFlash: this.feedbackFlash, exitGate: this.exitGate }
+      {
+        twinLanes: this.getCurrentLevel().twinLanes,
+        windCoreTheme: this.getCurrentLevel().windCoreTheme,
+        centralCore: this.getCurrentLevel().centralCore,
+        feedbackFlash: this.feedbackFlash,
+        exitGate: this.exitGate,
+      }
     );
 
     requestAnimationFrame((t) => this.loop(t));

@@ -10,8 +10,19 @@ export class Renderer {
     ctx.clearRect(0, 0, width, height);
 
     this.drawBackground(width, height, time);
+    if (options.windCoreTheme) {
+      const tint = ctx.createLinearGradient(0, 0, 0, height);
+      tint.addColorStop(0, 'rgba(6, 78, 59, 0.38)');
+      tint.addColorStop(0.55, 'rgba(13, 148, 136, 0.16)');
+      tint.addColorStop(1, 'rgba(2, 44, 34, 0.45)');
+      ctx.fillStyle = tint;
+      ctx.fillRect(0, 0, width, height);
+    }
     this.drawDecorativeGears(width, height, time);
     this.drawGlowingMachinery(width, height, time);
+    if (options.centralCore) {
+      this.drawCentralEnergyCore(width, height, time);
+    }
     if (options.twinLanes) {
       this.drawTwinChamberDivider(width, height, time);
     }
@@ -47,6 +58,52 @@ export class Renderer {
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawCentralEnergyCore(width, height, time) {
+    const ctx = this.ctx;
+    const cx = width * 0.5;
+    const cy = height * 0.54;
+    const pulse = 0.78 + Math.sin(time * 3.8) * 0.22;
+
+    ctx.save();
+    // Vertical power conduits linking floor to ceiling
+    ctx.fillStyle = 'rgba(16, 185, 129, 0.18)';
+    ctx.fillRect(cx - 12, 0, 24, height * 0.82);
+
+    // Outer emerald/cyan energy halo
+    const halo = ctx.createRadialGradient(cx, cy, 12, cx, cy, 135 * pulse);
+    halo.addColorStop(0, 'rgba(167, 243, 208, 0.75)');
+    halo.addColorStop(0.32, 'rgba(16, 185, 129, 0.42)');
+    halo.addColorStop(0.7, 'rgba(20, 184, 166, 0.12)');
+    halo.addColorStop(1, 'rgba(16, 185, 129, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 135 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating containment rings
+    ctx.translate(cx, cy);
+    ctx.rotate(time * 1.1);
+    ctx.strokeStyle = 'rgba(52, 211, 153, 0.75)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 62, 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.rotate(-time * 2.2);
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 52, 18, Math.PI * 0.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Bright plasma core sphere
+    ctx.fillStyle = '#ecfdf5';
+    ctx.beginPath();
+    ctx.arc(0, 0, 20 * (0.92 + Math.sin(time * 6) * 0.08), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
   drawExitGate(gate, time) {
