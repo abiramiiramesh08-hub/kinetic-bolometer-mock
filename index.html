@@ -33,6 +33,8 @@
       <div class="hud-left">
         <span class="hud-label">UNIT</span>
         <span class="hud-value">KB-04</span>
+        &nbsp;&bull;&nbsp;
+        <span id="hud-level" class="hud-value amber">LVL 1</span>
       </div>
       <div class="hud-center">
         <span class="hud-status-dot"></span>
@@ -44,6 +46,21 @@
         &nbsp;&bull;&nbsp;
         <span class="hud-label">THERMAL</span>
         <span id="hud-thermal" class="hud-value amber">38.4&deg;C</span>
+      </div>
+    </div>
+
+    <!-- Level Complete / Unlock Overlay -->
+    <div id="level-complete-overlay" class="overlay hidden" role="dialog" aria-label="Level Complete">
+      <div class="title-panel">
+        <div class="hazard-stripe top"></div>
+        <p id="complete-tag" class="facility-tag">CHAMBER 01 CLEARED</p>
+        <h2 id="complete-title" class="complete-title">THE TWIN GEAR<br /><span>CHAMBERS</span></h2>
+        <p id="complete-subtitle" class="subtitle">LEVEL 2 UNLOCKED</p>
+        <button id="next-level-btn" class="industrial-btn" type="button">
+          <span class="btn-led"></span>
+          ENTER LEVEL 2
+        </button>
+        <div class="hazard-stripe bottom"></div>
       </div>
     </div>
   </div>

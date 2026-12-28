@@ -5,13 +5,16 @@ export class Renderer {
     this.ctx = ctx;
   }
 
-  render(width, height, time, state, player, particles, platforms = [], sensor = null, heatSources = [], gearTrain = [], windStreaks = []) {
+  render(width, height, time, state, player, particles, platforms = [], sensor = null, heatSources = [], gearTrain = [], windStreaks = [], options = {}) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
 
     this.drawBackground(width, height, time);
     this.drawDecorativeGears(width, height, time);
     this.drawGlowingMachinery(width, height, time);
+    if (options.twinLanes) {
+      this.drawTwinChamberDivider(width, height, time);
+    }
     this.drawPipesAndGirders(width, height, time);
     this.drawInteractiveGearTrain(gearTrain, time);
     this.drawWindEffects(windStreaks);
@@ -32,6 +35,39 @@ export class Renderer {
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawTwinChamberDivider(width, height, time) {
+    const ctx = this.ctx;
+    const midX = width * 0.5;
+    const floorY = height * 0.82;
+    const pulse = 0.6 + Math.sin(time * 3) * 0.4;
+
+    // Upper steel bulkhead between the two connected lanes (open archway below for player travel)
+    ctx.fillStyle = PALETTE.wallMid;
+    ctx.fillRect(midX - 18, 0, 36, height * 0.36);
+    ctx.strokeStyle = PALETTE.steelLight;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(midX - 18, 0, 36, height * 0.36);
+
+    // Subtle vertical energy seam framing the archway
+    ctx.strokeStyle = `rgba(56, 189, 248, ${0.22 * pulse})`;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 10]);
+    ctx.beginPath();
+    ctx.moveTo(midX, height * 0.36);
+    ctx.lineTo(midX, floorY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Lane labels painted softly on background walls
+    ctx.save();
+    ctx.font = '700 12px Consolas, monospace';
+    ctx.fillStyle = 'rgba(147, 197, 253, 0.38)';
+    ctx.textAlign = 'center';
+    ctx.fillText('LANE A // WEST', width * 0.25, height * 0.14);
+    ctx.fillText('LANE B // EAST', width * 0.75, height * 0.14);
+    ctx.restore();
   }
 
   drawInteractiveGearTrain(gearTrain, time) {

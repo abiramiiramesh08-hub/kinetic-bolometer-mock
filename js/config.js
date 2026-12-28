@@ -78,3 +78,49 @@ export const GEAR_TRAIN_CONFIG = {
     { id: 'turbine', x: 0.24, y: 0.52, r: 40, teeth: 12, role: 'turbine', offsetX: 112, offsetY: -2 },
   ],
 };
+
+export const LEVELS = [
+  {
+    id: 1,
+    name: 'COBALT INTAKE',
+    platforms: PLATFORM_LAYOUT,
+    nodePos: SENSOR_CONFIG.nodePos,
+    heatSources: HEAT_SOURCES_LAYOUT,
+    gearTrains: [GEAR_TRAIN_CONFIG.gears],
+    twinLanes: false,
+  },
+  {
+    id: 2,
+    name: 'THE TWIN GEAR CHAMBERS',
+    // Two connected chamber lanes with varied platform heights
+    platforms: [
+      { x: 0.05, y: 0.70, w: 0.16, h: 16 }, // Left lane low ledge
+      { x: 0.24, y: 0.56, w: 0.16, h: 16 }, // Left lane upper deck
+      { x: 0.42, y: 0.48, w: 0.16, h: 16 }, // Central connector bridge between lanes
+      { x: 0.61, y: 0.62, w: 0.15, h: 16 }, // Right lane mid deck
+      { x: 0.79, y: 0.44, w: 0.16, h: 16 }, // Right lane high perch
+    ],
+    nodePos: { x: 0.50, y: 0.28 },
+    heatSources: [
+      { x: 0.12, y: 0.52, radius: 22, label: 'LEFT INTAKE A' },
+      { x: 0.34, y: 0.38, radius: 22, label: 'CHAMBER ARCH B' },
+      { x: 0.68, y: 0.46, radius: 22, label: 'TURBINE DUCT C' },
+      { x: 0.87, y: 0.30, radius: 22, label: 'UPPER VENT D' },
+      { x: 0.72, y: 0.74, radius: 22, label: 'RIGHT SUMP E' },
+    ],
+    // Two independent wind turbine gear trains (one per chamber lane)
+    gearTrains: [
+      [
+        { id: 'l-drive', x: 0.16, y: 0.44, r: 30, teeth: 10, role: 'drive' },
+        { id: 'l-idler', x: 0.16, y: 0.44, r: 22, teeth: 8, role: 'idler', offsetX: 48, offsetY: 14 },
+        { id: 'l-turbine', x: 0.16, y: 0.44, r: 36, teeth: 12, role: 'turbine', offsetX: 100, offsetY: -2 },
+      ],
+      [
+        { id: 'r-drive', x: 0.62, y: 0.36, r: 30, teeth: 10, role: 'drive' },
+        { id: 'r-idler', x: 0.62, y: 0.36, r: 22, teeth: 8, role: 'idler', offsetX: 48, offsetY: 14 },
+        { id: 'r-turbine', x: 0.62, y: 0.36, r: 36, teeth: 12, role: 'turbine', offsetX: 100, offsetY: -2 },
+      ],
+    ],
+    twinLanes: true,
+  },
+];

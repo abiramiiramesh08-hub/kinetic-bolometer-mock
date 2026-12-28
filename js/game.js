@@ -1,4 +1,4 @@
-import { GAME_STATES, GEAR_TRAIN_CONFIG, HEAT_SOURCES_LAYOUT, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG } from './config.js';
+import { GAME_STATES, GEAR_TRAIN_CONFIG, HEAT_SOURCES_LAYOUT, LEVELS, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 
 class Game {
@@ -9,10 +9,17 @@ class Game {
 
     this.titleOverlay = document.getElementById('title-overlay');
     this.hudOverlay = document.getElementById('hud-overlay');
+    this.hudLevel = document.getElementById('hud-level');
     this.hudStatus = document.getElementById('hud-status');
     this.hudHeatCount = document.getElementById('hud-heat-count');
     this.hudThermal = document.getElementById('hud-thermal');
     this.startBtn = document.getElementById('start-btn');
+
+    this.completeOverlay = document.getElementById('level-complete-overlay');
+    this.completeTag = document.getElementById('complete-tag');
+    this.completeTitle = document.getElementById('complete-title');
+    this.completeSubtitle = document.getElementById('complete-subtitle');
+    this.nextLevelBtn = document.getElementById('next-level-btn');
 
     this.state = GAME_STATES.TITLE;
     this.width = window.innerWidth;
@@ -20,10 +27,15 @@ class Game {
     this.lastTime = 0;
     this.elapsed = 0;
 
+    this.currentLevelIndex = 0;
+    this.level2Unlocked = false;
+    this.levelCompleteShown = false;
+
     this.keys = new Set();
     this.jumpQueued = false;
     this.platforms = [];
     this.heatSources = [];
+    this.gearTrains = [];
     this.gearTrain = [];
     this.windStreaks = [];
 
@@ -63,6 +75,9 @@ class Game {
     window.addEventListener('resize', () => this.handleResize());
 
     this.startBtn.addEventListener('click', () => this.startGame());
+    if (this.nextLevelBtn) {
+      this.nextLevelBtn.addEventListener('click', () => this.advanceFromCompleteOverlay());
+    }
 
     window.addEventListener('keydown', (e) => {
       const key = e.key.toLowerCase();
@@ -77,6 +92,10 @@ class Game {
       }
       if (key === 'enter' && this.state === GAME_STATES.TITLE) {
         this.startGame();
+        return;
+      }
+      if (key === 'enter' && this.levelCompleteShown) {
+        this.advanceFromCompleteOverlay();
         return;
       }
 
@@ -107,16 +126,22 @@ class Game {
     });
   }
 
-  buildPlatforms() {
-    this.platforms = PLATFORM_LAYOUT.map((p) => ({
+  getCurrentLevel() {
+    return LEVELS[this.currentLevelIndex] || LEVELS[0];
+  }
+
+  buildPlatforms(resetState = false) {
+    const level = this.getCurrentLevel();
+    this.platforms = (level.platforms || PLATFORM_LAYOUT).map((p) => ({
       x: Math.round(p.x * this.width),
       y: Math.round(p.y * this.height),
       w: Math.round(p.w * this.width),
       h: p.h,
     }));
 
-    this.heatSources = HEAT_SOURCES_LAYOUT.map((hs, idx) => {
-      const existing = this.heatSources[idx];
+    const heatLayout = level.heatSources || HEAT_SOURCES_LAYOUT;
+    this.heatSources = heatLayout.map((hs, idx) => {
+      const existing = !resetState ? this.heatSources[idx] : null;
       return {
         x: Math.round(hs.x * this.width),
         y: Math.round(hs.y * this.height),
@@ -127,19 +152,50 @@ class Game {
       };
     });
 
-    this.gearTrain = GEAR_TRAIN_CONFIG.gears.map((g, idx) => {
-      const existing = this.gearTrain[idx];
-      return {
-        id: g.id,
-        role: g.role,
-        x: Math.round(g.x * this.width + (g.offsetX || 0)),
-        y: Math.round(g.y * this.height + (g.offsetY || 0)),
-        r: g.r,
-        teeth: g.teeth,
-        angle: existing ? existing.angle : 0,
-        omega: existing ? existing.omega : 0,
-      };
+    const trainsLayout = level.gearTrains || [GEAR_TRAIN_CONFIG.gears];
+    this.gearTrains = trainsLayout.map((trainDef, tIdx) => {
+      const existingTrain = !resetState ? this.gearTrains[tIdx] : null;
+      return trainDef.map((g, gIdx) => {
+        const existing = existingTrain ? existingTrain[gIdx] : null;
+        return {
+          id: g.id,
+          role: g.role,
+          x: Math.round(g.x * this.width + (g.offsetX || 0)),
+          y: Math.round(g.y * this.height + (g.offsetY || 0)),
+          r: g.r,
+          teeth: g.teeth,
+          angle: existing ? existing.angle : 0,
+          omega: existing ? existing.omega : 0,
+        };
+      });
     });
+
+    this.gearTrain = this.gearTrains.flat();
+
+    if (this.hudLevel) {
+      this.hudLevel.textContent = `LVL ${level.id}`;
+    }
+  }
+
+  loadLevel(index) {
+    this.currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
+    this.levelCompleteShown = false;
+    this.windStreaks = [];
+    this.sensor.active = false;
+    if (this.completeOverlay) {
+      this.completeOverlay.classList.remove('visible');
+      this.completeOverlay.classList.add('hidden');
+    }
+    this.buildPlatforms(true);
+    this.resetPlayer();
+  }
+
+  advanceFromCompleteOverlay() {
+    if (this.currentLevelIndex === 0 && this.level2Unlocked) {
+      this.loadLevel(1);
+    } else {
+      this.loadLevel(0);
+    }
   }
 
   handleResize() {
@@ -204,7 +260,7 @@ class Game {
     this.titleOverlay.classList.add('hidden');
     this.hudOverlay.classList.remove('hidden');
     this.hudOverlay.setAttribute('aria-hidden', 'false');
-    this.resetPlayer();
+    this.loadLevel(this.currentLevelIndex);
   }
 
   showTitle() {
@@ -213,6 +269,10 @@ class Game {
     this.titleOverlay.classList.add('visible');
     this.hudOverlay.classList.add('hidden');
     this.hudOverlay.setAttribute('aria-hidden', 'true');
+    if (this.completeOverlay) {
+      this.completeOverlay.classList.remove('visible');
+      this.completeOverlay.classList.add('hidden');
+    }
   }
 
   update(dt) {
@@ -303,11 +363,12 @@ class Game {
     }
 
     // Update radiant sensor aim, beam endpoint, and calibration node alignment
+    const level = this.getCurrentLevel();
     const ox = p.x + p.w * 0.5;
     const oy = p.y + p.h * 0.45;
     this.sensor.angle = Math.atan2(this.mouseY - oy, this.mouseX - ox);
-    this.sensor.nodeX = this.width * SENSOR_CONFIG.nodePos.x;
-    this.sensor.nodeY = this.height * SENSOR_CONFIG.nodePos.y;
+    this.sensor.nodeX = this.width * level.nodePos.x;
+    this.sensor.nodeY = this.height * level.nodePos.y;
 
     const dx = Math.cos(this.sensor.angle);
     const dy = Math.sin(this.sensor.angle);
@@ -369,10 +430,15 @@ class Game {
       this.hudHeatCount.textContent = `${detectedCount}/${this.heatSources.length}`;
     }
 
-    // Update interactive gear train momentum and wind energy effects
+    // Update all interactive gear trains (Level 1 has 1, Level 2 Twin Chambers has 2)
     let driveEnergized = false;
-    const driveGear = this.gearTrain[0];
-    if (driveGear) {
+    let maxWindPower = 0;
+
+    for (const train of this.gearTrains) {
+      const driveGear = train[0];
+      if (!driveGear) continue;
+
+      let thisDriveEnergized = false;
       if (this.sensor.active) {
         const gfx = ox - driveGear.x;
         const gfy = oy - driveGear.y;
@@ -382,12 +448,13 @@ class Game {
         if (gdisc >= 0) {
           const gt = (-gb - Math.sqrt(gdisc)) * 0.5;
           if (gt >= 0 && gt <= maxLen) {
+            thisDriveEnergized = true;
             driveEnergized = true;
           }
         }
       }
 
-      if (driveEnergized) {
+      if (thisDriveEnergized) {
         driveGear.omega = Math.min(GEAR_TRAIN_CONFIG.maxSpeed, driveGear.omega + GEAR_TRAIN_CONFIG.accel * dt);
       } else {
         driveGear.omega *= Math.max(0, 1 - GEAR_TRAIN_CONFIG.damping * dt);
@@ -397,28 +464,37 @@ class Game {
       driveGear.angle += driveGear.omega * dt;
 
       // Transfer rotation & momentum to connected gears based on radius ratios
-      for (let i = 1; i < this.gearTrain.length; i++) {
-        const prev = this.gearTrain[i - 1];
-        const curr = this.gearTrain[i];
+      for (let i = 1; i < train.length; i++) {
+        const prev = train[i - 1];
+        const curr = train[i];
         curr.omega = -prev.omega * (prev.r / curr.r);
         curr.angle += curr.omega * dt;
       }
-    }
 
-    // Wind energy streaks generated by the turbine gear
-    const turbine = this.gearTrain[this.gearTrain.length - 1];
-    const windPower = turbine ? Math.max(0, Math.abs(turbine.omega) - GEAR_TRAIN_CONFIG.windThreshold) : 0;
+      const turbine = train[train.length - 1];
+      const windPower = turbine ? Math.max(0, Math.abs(turbine.omega) - GEAR_TRAIN_CONFIG.windThreshold) : 0;
+      if (windPower > maxWindPower) maxWindPower = windPower;
 
-    if (windPower > 0.1 && Math.random() < Math.min(0.85, windPower * 0.35)) {
-      this.windStreaks.push({
-        x: turbine.x + turbine.r * 0.6,
-        y: turbine.y + (Math.random() - 0.5) * 90,
-        vx: 200 + windPower * 120 + Math.random() * 80,
-        len: 28 + Math.random() * 38,
-        width: 1.5 + Math.random() * 1.5,
-        alpha: Math.min(0.55, 0.15 + windPower * 0.14),
-        phase: Math.random() * Math.PI * 2,
-      });
+      if (windPower > 0.1 && Math.random() < Math.min(0.85, windPower * 0.35)) {
+        this.windStreaks.push({
+          x: turbine.x + turbine.r * 0.6,
+          y: turbine.y + (Math.random() - 0.5) * 90,
+          vx: 200 + windPower * 120 + Math.random() * 80,
+          len: 28 + Math.random() * 38,
+          width: 1.5 + Math.random() * 1.5,
+          alpha: Math.min(0.55, 0.15 + windPower * 0.14),
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+
+      // Gentle beginner-friendly wind push when jumping inside this turbine's stream
+      if (windPower > 0.2 && turbine) {
+        const inStreamY = p.y + p.h * 0.5 > turbine.y - 70 && p.y + p.h * 0.5 < turbine.y + 70;
+        const inStreamX = p.x > turbine.x && p.x < turbine.x + 260;
+        if (inStreamX && inStreamY && !p.onGround) {
+          p.vx += windPower * 28 * dt;
+        }
+      }
     }
 
     for (let i = this.windStreaks.length - 1; i >= 0; i--) {
@@ -431,21 +507,34 @@ class Game {
       }
     }
 
-    // Gentle beginner-friendly wind push when jumping inside the turbine stream
-    if (windPower > 0.2 && turbine) {
-      const inStreamY = p.y + p.h * 0.5 > turbine.y - 70 && p.y + p.h * 0.5 < turbine.y + 70;
-      const inStreamX = p.x > turbine.x && p.x < this.width * 0.92;
-      if (inStreamX && inStreamY && !p.onGround) {
-        p.vx += windPower * 28 * dt;
+    // Unlock Level 2 when all Level 1 heat sources are found
+    const allFound = detectedCount === this.heatSources.length && this.heatSources.length > 0;
+    if (allFound && !this.levelCompleteShown) {
+      this.levelCompleteShown = true;
+      if (this.currentLevelIndex === 0) {
+        this.level2Unlocked = true;
+        if (this.completeTag) this.completeTag.textContent = 'CHAMBER 01 CLEARED';
+        if (this.completeTitle) this.completeTitle.innerHTML = 'THE TWIN GEAR<br /><span>CHAMBERS</span>';
+        if (this.completeSubtitle) this.completeSubtitle.textContent = 'LEVEL 2 UNLOCKED';
+        if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>ENTER LEVEL 2';
+      } else {
+        if (this.completeTag) this.completeTag.textContent = 'CHAMBER 02 CLEARED';
+        if (this.completeTitle) this.completeTitle.innerHTML = 'FACILITY<br /><span>CALIBRATED</span>';
+        if (this.completeSubtitle) this.completeSubtitle.textContent = 'ALL CHAMBERS COMPLETE';
+        if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>REPLAY LEVEL 1';
+      }
+      if (this.completeOverlay) {
+        this.completeOverlay.classList.remove('hidden');
+        this.completeOverlay.classList.add('visible');
       }
     }
 
     if (this.hudStatus) {
-      if (detectedCount === this.heatSources.length && this.heatSources.length > 0) {
-        this.hudStatus.textContent = 'ALL SOURCES FOUND';
+      if (allFound) {
+        this.hudStatus.textContent = this.currentLevelIndex === 0 ? 'LEVEL 2 UNLOCKED' : 'ALL CHAMBERS COMPLETE';
       } else if (driveEnergized) {
         this.hudStatus.textContent = 'DRIVE ENGAGED';
-      } else if (windPower > 0.25) {
+      } else if (maxWindPower > 0.25) {
         this.hudStatus.textContent = 'TURBINE ONLINE';
       } else if (this.sensor.aligned && this.sensor.active) {
         this.hudStatus.textContent = 'SENSOR LOCKED';
@@ -454,7 +543,7 @@ class Game {
       } else if (this.sensor.active) {
         this.hudStatus.textContent = 'SCANNING HEAT...';
       } else {
-        this.hudStatus.textContent = 'CHAMBER ACTIVE';
+        this.hudStatus.textContent = level.name;
       }
     }
 
@@ -481,7 +570,8 @@ class Game {
       this.sensor,
       this.heatSources,
       this.gearTrain,
-      this.windStreaks
+      this.windStreaks,
+      { twinLanes: this.getCurrentLevel().twinLanes }
     );
 
     requestAnimationFrame((t) => this.loop(t));

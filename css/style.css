@@ -136,6 +136,20 @@ body {
     0 4px 14px rgba(0, 0, 0, 0.9);
 }
 
+.complete-title {
+  font-size: clamp(1.8rem, 4.5vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: 0.08em;
+  color: #f1f5f9;
+  margin-bottom: 12px;
+}
+
+.complete-title span {
+  color: var(--cyan);
+  text-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+}
+
 .subtitle {
   font-family: Consolas, 'Courier New', monospace;
   font-size: 0.82rem;
