@@ -136,12 +136,23 @@ class Game {
 
   buildPlatforms(resetState = false) {
     const level = this.getCurrentLevel();
-    this.platforms = (level.platforms || PLATFORM_LAYOUT).map((p) => ({
-      x: Math.round(p.x * this.width),
-      y: Math.round(p.y * this.height),
-      w: Math.round(p.w * this.width),
-      h: p.h,
-    }));
+    this.platforms = (level.platforms || PLATFORM_LAYOUT).map((p) => {
+      const baseX = Math.round(p.x * this.width);
+      const baseY = Math.round(p.y * this.height);
+      return {
+        x: baseX,
+        y: baseY,
+        baseX,
+        baseY,
+        prevX: baseX,
+        prevY: baseY,
+        dx: 0,
+        dy: 0,
+        w: Math.round(p.w * this.width),
+        h: p.h,
+        move: p.move || null,
+      };
+    });
 
     const heatLayout = level.heatSources || HEAT_SOURCES_LAYOUT;
     this.heatSources = heatLayout.map((hs, idx) => {
@@ -311,6 +322,22 @@ class Game {
 
     const p = this.player;
 
+    // Update moving platforms before player collision so swept checks stay exact
+    for (const plat of this.platforms) {
+      plat.prevX = plat.x;
+      plat.prevY = plat.y;
+      if (plat.move) {
+        const offset = Math.sin(this.elapsed * plat.move.speed + plat.move.phase);
+        if (plat.move.axis === 'x') {
+          plat.x = plat.baseX + offset * (plat.move.range * this.width);
+        } else if (plat.move.axis === 'y') {
+          plat.y = plat.baseY + offset * (plat.move.range * this.height);
+        }
+      }
+      plat.dx = plat.x - plat.prevX;
+      plat.dy = plat.y - plat.prevY;
+    }
+
     // Horizontal input
     let inputX = 0;
     if (this.keys.has('arrowleft') || this.keys.has('a')) inputX -= 1;
@@ -353,12 +380,15 @@ class Game {
     p.y += p.vy * dt;
     p.onGround = false;
 
-    // One-way top collision with steel catwalk platforms when falling
+    // Swept one-way top collision with static & moving platforms (prevents falling through)
     if (p.vy >= 0) {
       for (const plat of this.platforms) {
         const horizOverlap = p.x + p.w > plat.x + 2 && p.x < plat.x + plat.w - 2;
-        if (horizOverlap && prevBottom <= plat.y + 6 && p.y + p.h >= plat.y) {
+        const wasAbove = prevBottom <= plat.prevY + 10;
+        const nowAtOrBelow = p.y + p.h >= plat.y;
+        if (horizOverlap && wasAbove && nowAtOrBelow) {
           p.y = plat.y - p.h;
+          p.x += plat.dx; // Carry player smoothly on moving platforms
           p.vy = 0;
           p.onGround = true;
           break;
@@ -366,7 +396,11 @@ class Game {
       }
     }
 
-    // Main floor collision
+    // Re-clamp horizontal bounds after moving-platform carry
+    if (p.x < minX) p.x = minX;
+    else if (p.x > maxX) p.x = maxX;
+
+    // Main floor collision (prevents falling off bottom)
     if (p.y + p.h >= floorY) {
       p.y = floorY - p.h;
       p.vy = 0;

@@ -425,14 +425,21 @@ export class Renderer {
       // Platform steel deck with brushed metal sheen
       const deckGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
       deckGrad.addColorStop(0, PALETTE.steelLight);
-      deckGrad.addColorStop(0.28, PALETTE.steelMid);
+      deckGrad.addColorStop(0.28, p.move ? '#2e4a6b' : PALETTE.steelMid);
       deckGrad.addColorStop(1, PALETTE.steelDark);
       ctx.fillStyle = deckGrad;
       ctx.fillRect(p.x, p.y, p.w, p.h);
 
-      // Subtle cobalt underside strip
-      ctx.fillStyle = 'rgba(59, 130, 246, 0.55)';
+      // Moving platform accent edge (amber/cyan shuttle indicator)
+      ctx.fillStyle = p.move ? 'rgba(251, 191, 36, 0.85)' : 'rgba(59, 130, 246, 0.55)';
       ctx.fillRect(p.x + 2, p.y + p.h - 3, p.w - 4, 2);
+
+      // Subtle thruster pips underneath moving platforms
+      if (p.move) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.7)';
+        ctx.fillRect(p.x + 14, p.y + p.h, 6, 4);
+        ctx.fillRect(p.x + p.w - 20, p.y + p.h, 6, 4);
+      }
 
       // Top metallic lip
       ctx.fillStyle = '#93c5fd';

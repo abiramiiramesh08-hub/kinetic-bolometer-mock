@@ -50,6 +50,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Rotation transfers between meshed gears with opposite direction and inverse radius-ratio speed (`curr.omega = -prev.omega * (prev.r / curr.r)`)
 - Required gear activation sequence (`SEQ 1` → `SEQ 2`) with on-canvas sequence badges, out-of-order warning feedback (`ACTIVATE SEQ 1 FIRST`), and completion gating to unlock the next area
 
+## Phase 11
+- Added distinct upper and lower platform routes in Level 2 with safe landing areas, jumping challenges, and 3 moving platforms (horizontal shuttles and a vertical lift)
+- Hardened swept vertical collision checks (`prevBottom <= plat.prevY + 10`) and horizontal carry (`p.x += plat.dx`) to prevent falling through moving or static platforms
+- Re-clamped wall and floor boundaries after moving-platform carry
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

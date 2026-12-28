@@ -92,13 +92,20 @@ export const LEVELS = [
   {
     id: 2,
     name: 'THE TWIN GEAR CHAMBERS',
-    // Two connected chamber lanes with varied platform heights
+    // Two connected chamber lanes with upper & lower routes, safe landings, and moving platforms
     platforms: [
-      { x: 0.05, y: 0.70, w: 0.16, h: 16 }, // Left lane low ledge
-      { x: 0.24, y: 0.56, w: 0.16, h: 16 }, // Left lane upper deck
-      { x: 0.42, y: 0.48, w: 0.16, h: 16 }, // Central connector bridge between lanes
-      { x: 0.61, y: 0.62, w: 0.15, h: 16 }, // Right lane mid deck
-      { x: 0.79, y: 0.44, w: 0.16, h: 16 }, // Right lane high perch
+      // Lower route (safe landings + horizontal shuttle)
+      { x: 0.04, y: 0.72, w: 0.16, h: 16 }, // West lower safe landing
+      { x: 0.25, y: 0.70, w: 0.14, h: 16, move: { axis: 'x', range: 0.06, speed: 1.4, phase: 0 } }, // Moving bridge
+      { x: 0.61, y: 0.70, w: 0.16, h: 16 }, // East lower safe landing
+      { x: 0.81, y: 0.68, w: 0.15, h: 16 }, // East lower end ledge
+
+      // Upper route (jumping challenges + vertical elevator platform)
+      { x: 0.08, y: 0.54, w: 0.15, h: 16 }, // West upper deck (heat target T1 route)
+      { x: 0.29, y: 0.48, w: 0.12, h: 16, move: { axis: 'y', range: 0.07, speed: 1.6, phase: 1.2 } }, // Vertical lift
+      { x: 0.44, y: 0.46, w: 0.13, h: 16 }, // Central connector bridge
+      { x: 0.62, y: 0.48, w: 0.13, h: 16, move: { axis: 'x', range: 0.04, speed: 1.5, phase: 2.1 } }, // East moving shuttle
+      { x: 0.79, y: 0.42, w: 0.16, h: 16 }, // East upper safe perch (heat target T2 route)
     ],
     nodePos: { x: 0.50, y: 0.28 },
     // Two separate hidden heat targets (one per chamber lane)
