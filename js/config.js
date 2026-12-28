@@ -65,3 +65,16 @@ export const HEAT_SOURCES_LAYOUT = [
   { x: 0.84, y: 0.56, radius: 24, label: 'EXHAUST DUCT C' },
   { x: 0.56, y: 0.76, radius: 24, label: 'SUB-FLOOR VENT D' },
 ];
+
+// Connected gear train configuration (drive -> idler -> turbine)
+export const GEAR_TRAIN_CONFIG = {
+  maxSpeed: 4.2,
+  accel: 3.4,
+  damping: 0.9,
+  windThreshold: 0.8,
+  gears: [
+    { id: 'drive', x: 0.24, y: 0.52, r: 34, teeth: 10, role: 'drive' },
+    { id: 'idler', x: 0.24, y: 0.52, r: 24, teeth: 8, role: 'idler', offsetX: 54, offsetY: 16 },
+    { id: 'turbine', x: 0.24, y: 0.52, r: 40, teeth: 12, role: 'turbine', offsetX: 112, offsetY: -2 },
+  ],
+};

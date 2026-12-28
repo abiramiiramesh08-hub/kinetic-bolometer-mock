@@ -5,7 +5,7 @@ export class Renderer {
     this.ctx = ctx;
   }
 
-  render(width, height, time, state, player, particles, platforms = [], sensor = null, heatSources = []) {
+  render(width, height, time, state, player, particles, platforms = [], sensor = null, heatSources = [], gearTrain = [], windStreaks = []) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
 
@@ -13,6 +13,8 @@ export class Renderer {
     this.drawDecorativeGears(width, height, time);
     this.drawGlowingMachinery(width, height, time);
     this.drawPipesAndGirders(width, height, time);
+    this.drawInteractiveGearTrain(gearTrain, time);
+    this.drawWindEffects(windStreaks);
     this.drawPlatforms(platforms);
     this.drawFloor(width, height);
     this.drawParticles(particles);
@@ -30,6 +32,52 @@ export class Renderer {
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawInteractiveGearTrain(gearTrain, time) {
+    const ctx = this.ctx;
+    for (const g of gearTrain) {
+      const energy = Math.min(1, Math.abs(g.omega) / 3.5);
+      const isDrive = g.role === 'drive';
+
+      // Subtle glow ring behind energized gears (or pulse on drive gear as a beginner hint)
+      if (isDrive || energy > 0.08) {
+        const pulse = 0.65 + Math.sin(time * (isDrive ? 4 : 7)) * 0.35;
+        ctx.strokeStyle = energy > 0.15
+          ? `rgba(56, 189, 248, ${0.45 + 0.4 * energy})`
+          : `rgba(251, 191, 36, ${0.4 * pulse})`;
+        ctx.lineWidth = isDrive ? 2.5 : 2;
+        ctx.beginPath();
+        ctx.arc(g.x, g.y, g.r + 7, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      const color = energy > 0.2 ? '#29486f' : '#243447';
+      this.drawGear(g.x, g.y, g.r, g.teeth, g.angle, color);
+
+      // Inner colored hub cap showing role
+      ctx.fillStyle = g.role === 'drive'
+        ? (energy > 0.15 ? PALETTE.cyan : PALETTE.amberBright)
+        : (g.role === 'turbine' && energy > 0.2 ? '#93c5fd' : PALETTE.cobaltBright);
+      ctx.beginPath();
+      ctx.arc(g.x, g.y, g.r * 0.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  drawWindEffects(windStreaks) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.lineCap = 'round';
+    for (const w of windStreaks) {
+      ctx.strokeStyle = `rgba(186, 230, 253, ${w.alpha})`;
+      ctx.lineWidth = w.width;
+      ctx.beginPath();
+      ctx.moveTo(w.x, w.y);
+      ctx.lineTo(w.x + w.len, w.y + Math.sin(w.phase) * 3);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   drawHeatSources(heatSources, time) {
