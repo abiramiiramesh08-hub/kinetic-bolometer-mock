@@ -1,6 +1,6 @@
 # Kinetic Bolometer
 
-A 2D HTML5 Canvas game set in an underground industrial facility.
+A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 
 ## Phase 1
 - Clean modular project structure (`index.html`, `css/style.css`, `js/config.js`, `js/renderer.js`, `js/game.js`)
@@ -12,6 +12,12 @@ A 2D HTML5 Canvas game set in an underground industrial facility.
 - Left / Right movement (`A`/`D` or Arrow keys) with acceleration and friction
 - Jumping (`Space`, `W`, or `ArrowUp`) with gravity, velocity clamping, and ground detection
 - Industrial catwalk platforms with one-way landing collision and chamber wall boundaries
+
+## Phase 3
+- Underground cobalt chamber color palette and atmospheric cobalt lighting
+- Single-screen layout with 4 reachable, safe-jumping brushed metal platforms
+- Glowing cobalt reactor columns with containment rings
+- Decorative rotating interlocking gears mounted in the background wall
 
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:

@@ -10,6 +10,8 @@ export class Renderer {
     ctx.clearRect(0, 0, width, height);
 
     this.drawBackground(width, height, time);
+    this.drawDecorativeGears(width, height, time);
+    this.drawGlowingMachinery(width, height, time);
     this.drawPipesAndGirders(width, height, time);
     this.drawPlatforms(platforms);
     this.drawFloor(width, height);
@@ -22,6 +24,108 @@ export class Renderer {
     this.drawLightingVignette(width, height, time);
   }
 
+  drawDecorativeGears(width, height, time) {
+    const floorY = height * 0.82;
+    const gears = [
+      { x: width * 0.18, y: floorY * 0.42, r: 62, teeth: 12, speed: 0.35, color: '#1b2940' },
+      { x: width * 0.18 + 94, y: floorY * 0.42 + 28, r: 38, teeth: 8, speed: -0.52, color: '#162336' },
+      { x: width * 0.82, y: floorY * 0.38, r: 74, teeth: 14, speed: -0.28, color: '#19273d' },
+      { x: width * 0.82 - 102, y: floorY * 0.38 + 38, r: 42, teeth: 9, speed: 0.46, color: '#152033' },
+    ];
+
+    for (const g of gears) {
+      this.drawGear(g.x, g.y, g.r, g.teeth, time * g.speed, g.color);
+    }
+  }
+
+  drawGear(x, y, radius, teeth, angle, color) {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    ctx.fillStyle = color;
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.14)';
+    ctx.lineWidth = 2;
+
+    const inner = radius * 0.82;
+    const outer = radius;
+    const step = (Math.PI * 2) / teeth;
+
+    ctx.beginPath();
+    for (let i = 0; i < teeth; i++) {
+      const a0 = i * step;
+      const a1 = a0 + step * 0.25;
+      const a2 = a0 + step * 0.55;
+      const a3 = a0 + step * 0.8;
+      if (i === 0) ctx.moveTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      else ctx.lineTo(Math.cos(a0) * inner, Math.sin(a0) * inner);
+      ctx.lineTo(Math.cos(a1) * outer, Math.sin(a1) * outer);
+      ctx.lineTo(Math.cos(a2) * outer, Math.sin(a2) * outer);
+      ctx.lineTo(Math.cos(a3) * inner, Math.sin(a3) * inner);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner hub cutout
+    ctx.fillStyle = PALETTE.wallDark;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.36, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Center axle bolt
+    ctx.fillStyle = PALETTE.steelMid;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  drawGlowingMachinery(width, height, time) {
+    const ctx = this.ctx;
+    const floorY = height * 0.82;
+    const pulse = 0.72 + Math.sin(time * 2.2) * 0.28;
+
+    // Two cobalt reactor columns in the chamber background
+    const cols = [width * 0.33, width * 0.67];
+    for (const cx of cols) {
+      const colW = 54;
+      const colH = floorY * 0.68;
+      const topY = floorY - colH;
+
+      // Ambient cobalt glow around reactor
+      const glow = ctx.createRadialGradient(cx, topY + colH * 0.5, 10, cx, topY + colH * 0.5, 140);
+      glow.addColorStop(0, `rgba(59, 130, 246, ${0.22 * pulse})`);
+      glow.addColorStop(0.6, `rgba(37, 99, 235, ${0.08 * pulse})`);
+      glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(cx - 140, topY - 40, 280, colH + 80);
+
+      // Outer metal housing
+      ctx.fillStyle = PALETTE.steelDark;
+      ctx.fillRect(cx - colW * 0.5, topY, colW, colH);
+      ctx.strokeStyle = PALETTE.steelLight;
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - colW * 0.5, topY, colW, colH);
+
+      // Glowing cobalt core tube
+      ctx.fillStyle = `rgba(96, 165, 250, ${0.45 + 0.35 * pulse})`;
+      ctx.fillRect(cx - 10, topY + 20, 20, colH - 40);
+
+      // Bright inner filament
+      ctx.fillStyle = `rgba(224, 242, 254, ${0.55 + 0.3 * pulse})`;
+      ctx.fillRect(cx - 3, topY + 24, 6, colH - 48);
+
+      // Containment rings
+      ctx.fillStyle = PALETTE.steelMid;
+      for (let ry = topY + 42; ry < floorY - 24; ry += 56) {
+        ctx.fillRect(cx - colW * 0.5 - 4, ry, colW + 8, 8);
+      }
+    }
+  }
+
   drawPlatforms(platforms) {
     const ctx = this.ctx;
     for (const p of platforms) {
@@ -30,17 +134,23 @@ export class Renderer {
       ctx.fillRect(p.x + 12, p.y + p.h, 8, 12);
       ctx.fillRect(p.x + p.w - 20, p.y + p.h, 8, 12);
 
-      // Platform steel deck
-      ctx.fillStyle = PALETTE.steelMid;
+      // Platform steel deck with brushed metal sheen
+      const deckGrad = ctx.createLinearGradient(p.x, p.y, p.x, p.y + p.h);
+      deckGrad.addColorStop(0, PALETTE.steelLight);
+      deckGrad.addColorStop(0.28, PALETTE.steelMid);
+      deckGrad.addColorStop(1, PALETTE.steelDark);
+      ctx.fillStyle = deckGrad;
       ctx.fillRect(p.x, p.y, p.w, p.h);
 
-      // Top highlight lip
-      ctx.fillStyle = PALETTE.steelLight;
-      ctx.fillRect(p.x, p.y, p.w, 3);
+      // Subtle cobalt underside strip
+      ctx.fillStyle = 'rgba(59, 130, 246, 0.55)';
+      ctx.fillRect(p.x + 2, p.y + p.h - 3, p.w - 4, 2);
 
-      // Bottom hazard edge
-      ctx.fillStyle = PALETTE.hazardYellow;
-      ctx.fillRect(p.x, p.y + p.h - 3, p.w, 3);
+      // Top metallic lip
+      ctx.fillStyle = '#93c5fd';
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(p.x, p.y, p.w, 2);
+      ctx.globalAlpha = 1;
 
       // Rivets along side
       ctx.fillStyle = '#0f1318';

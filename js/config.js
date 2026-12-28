@@ -4,22 +4,25 @@ export const GAME_STATES = {
 };
 
 export const PALETTE = {
-  bgTop: '#0d1015',
-  bgBottom: '#161b22',
-  wallDark: '#13171d',
-  wallMid: '#1d232c',
-  steelDark: '#232a34',
-  steelMid: '#343e4c',
-  steelLight: '#526072',
-  rustDark: '#4f2619',
-  rustMid: '#7c3822',
+  bgTop: '#070b14',
+  bgBottom: '#0f1a2e',
+  wallDark: '#0c1422',
+  wallMid: '#152238',
+  steelDark: '#1c2838',
+  steelMid: '#2d3f56',
+  steelLight: '#5a7392',
+  cobalt: '#2563eb',
+  cobaltBright: '#3b82f6',
+  cobaltGlow: '#60a5fa',
+  rustDark: '#3f231a',
+  rustMid: '#6e3724',
   amber: '#f59e0b',
   amberBright: '#fbbf24',
   cyan: '#38bdf8',
-  floorTop: '#262d36',
-  floorFront: '#151920',
+  floorTop: '#243244',
+  floorFront: '#0c1118',
   hazardYellow: '#d97706',
-  hazardDark: '#14171c',
+  hazardDark: '#12161d',
 };
 
 export const PLAYER_CONFIG = {
@@ -35,11 +38,12 @@ export const PLAYER_CONFIG = {
   maxFallSpeed: 980,
 };
 
-// Relative industrial catwalk platforms (fraction of canvas width/height)
+// Single-screen cobalt chamber catwalk layout (all reachable with jumpForce 620)
 export const PLATFORM_LAYOUT = [
-  { x: 0.14, y: 0.67, w: 0.22, h: 16 },
-  { x: 0.44, y: 0.54, w: 0.24, h: 16 },
-  { x: 0.72, y: 0.66, w: 0.18, h: 16 },
+  { x: 0.08, y: 0.69, w: 0.20, h: 16 }, // Left entry ledge
+  { x: 0.34, y: 0.59, w: 0.24, h: 16 }, // Center bridge deck
+  { x: 0.64, y: 0.49, w: 0.20, h: 16 }, // Upper cobalt platform
+  { x: 0.72, y: 0.69, w: 0.20, h: 16 }, // Right safe landing
 ];
 
 export const PARTICLE_CONFIG = {
