@@ -1,4 +1,4 @@
-import { GAME_STATES, PARTICLE_CONFIG, PLAYER_CONFIG } from './config.js';
+import { GAME_STATES, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 
 class Game {
@@ -19,16 +19,24 @@ class Game {
     this.elapsed = 0;
 
     this.keys = new Set();
+    this.jumpQueued = false;
+    this.platforms = [];
+
     this.player = {
-      x: this.width * 0.5,
-      y: this.height * 0.82 - PLAYER_CONFIG.radius - 12,
+      x: 120,
+      y: 200,
+      w: PLAYER_CONFIG.width,
+      h: PLAYER_CONFIG.height,
       vx: 0,
       vy: 0,
+      facing: 1,
+      onGround: false,
     };
 
     this.particles = [];
     this.initEvents();
     this.handleResize();
+    this.resetPlayer();
     this.initParticles();
     this.loop(0);
   }
@@ -39,20 +47,40 @@ class Game {
     this.startBtn.addEventListener('click', () => this.startGame());
 
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && this.state === GAME_STATES.PLAYING) {
+      const key = e.key.toLowerCase();
+
+      if (key === ' ' || key === 'arrowup' || key === 'arrowdown' || key === 'arrowleft' || key === 'arrowright') {
+        e.preventDefault();
+      }
+
+      if (key === 'escape' && this.state === GAME_STATES.PLAYING) {
         this.showTitle();
         return;
       }
-      if (e.key === 'Enter' && this.state === GAME_STATES.TITLE) {
+      if (key === 'enter' && this.state === GAME_STATES.TITLE) {
         this.startGame();
         return;
       }
-      this.keys.add(e.key.toLowerCase());
+
+      if ((key === ' ' || key === 'w' || key === 'arrowup') && !this.keys.has(key)) {
+        this.jumpQueued = true;
+      }
+
+      this.keys.add(key);
     });
 
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.key.toLowerCase());
     });
+  }
+
+  buildPlatforms() {
+    this.platforms = PLATFORM_LAYOUT.map((p) => ({
+      x: Math.round(p.x * this.width),
+      y: Math.round(p.y * this.height),
+      w: Math.round(p.w * this.width),
+      h: p.h,
+    }));
   }
 
   handleResize() {
@@ -64,10 +92,23 @@ class Game {
     this.canvas.height = Math.floor(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    this.buildPlatforms();
+
     // Keep player inside bounds on resize
-    const floorLimit = this.height * 0.82 - PLAYER_CONFIG.radius - 8;
-    this.player.x = Math.max(PLAYER_CONFIG.radius, Math.min(this.width - PLAYER_CONFIG.radius, this.player.x));
-    this.player.y = Math.max(PLAYER_CONFIG.radius + 60, Math.min(floorLimit, this.player.y));
+    const floorY = this.height * 0.82;
+    this.player.x = Math.max(16, Math.min(this.width - this.player.w - 16, this.player.x));
+    this.player.y = Math.max(40, Math.min(floorY - this.player.h, this.player.y));
+  }
+
+  resetPlayer() {
+    const floorY = this.height * 0.82;
+    this.player.x = this.width * 0.22 - this.player.w * 0.5;
+    this.player.y = floorY - this.player.h;
+    this.player.vx = 0;
+    this.player.vy = 0;
+    this.player.facing = 1;
+    this.player.onGround = true;
+    this.jumpQueued = false;
   }
 
   initParticles() {
@@ -104,12 +145,7 @@ class Game {
     this.titleOverlay.classList.add('hidden');
     this.hudOverlay.classList.remove('hidden');
     this.hudOverlay.setAttribute('aria-hidden', 'false');
-
-    // Reset player near center of the chamber
-    this.player.x = this.width * 0.5;
-    this.player.y = this.height * 0.62;
-    this.player.vx = 0;
-    this.player.vy = 0;
+    this.resetPlayer();
   }
 
   showTitle() {
@@ -143,41 +179,73 @@ class Game {
 
     if (this.state !== GAME_STATES.PLAYING) return;
 
-    // Player movement
+    const p = this.player;
+
+    // Horizontal input
     let inputX = 0;
-    let inputY = 0;
     if (this.keys.has('arrowleft') || this.keys.has('a')) inputX -= 1;
     if (this.keys.has('arrowright') || this.keys.has('d')) inputX += 1;
-    if (this.keys.has('arrowup') || this.keys.has('w')) inputY -= 1;
-    if (this.keys.has('arrowdown') || this.keys.has('s')) inputY += 1;
 
-    if (inputX !== 0 || inputY !== 0) {
-      const mag = Math.hypot(inputX, inputY);
-      inputX /= mag;
-      inputY /= mag;
-      this.player.vx += (inputX * PLAYER_CONFIG.speed - this.player.vx) * Math.min(1, PLAYER_CONFIG.accel * dt);
-      this.player.vy += (inputY * PLAYER_CONFIG.speed - this.player.vy) * Math.min(1, PLAYER_CONFIG.accel * dt);
+    if (inputX !== 0) {
+      p.facing = inputX;
+      const accel = p.onGround ? PLAYER_CONFIG.accel : PLAYER_CONFIG.airAccel;
+      p.vx += (inputX * PLAYER_CONFIG.moveSpeed - p.vx) * Math.min(1, accel * dt);
     } else {
-      this.player.vx -= this.player.vx * Math.min(1, PLAYER_CONFIG.friction * dt);
-      this.player.vy -= this.player.vy * Math.min(1, PLAYER_CONFIG.friction * dt);
+      const drag = p.onGround ? PLAYER_CONFIG.friction : PLAYER_CONFIG.airDrag;
+      p.vx -= p.vx * Math.min(1, drag * dt);
+      if (Math.abs(p.vx) < 2) p.vx = 0;
     }
 
-    this.player.x += this.player.vx * dt;
-    this.player.y += this.player.vy * dt;
+    // Jump input
+    if (this.jumpQueued && p.onGround) {
+      p.vy = -PLAYER_CONFIG.jumpForce;
+      p.onGround = false;
+    }
+    this.jumpQueued = false;
 
-    // Clamp to chamber bounds
-    const r = PLAYER_CONFIG.radius;
-    const minX = r + 16;
-    const maxX = this.width - r - 16;
-    const minY = r + 70;
-    const maxY = floorY - r - 8;
+    // Gravity
+    p.vy = Math.min(PLAYER_CONFIG.maxFallSpeed, p.vy + PLAYER_CONFIG.gravity * dt);
 
-    this.player.x = Math.max(minX, Math.min(maxX, this.player.x));
-    this.player.y = Math.max(minY, Math.min(maxY, this.player.y));
+    // Move horizontally & clamp to chamber walls
+    p.x += p.vx * dt;
+    const minX = 16;
+    const maxX = this.width - p.w - 16;
+    if (p.x < minX) {
+      p.x = minX;
+      p.vx = 0;
+    } else if (p.x > maxX) {
+      p.x = maxX;
+      p.vx = 0;
+    }
+
+    // Move vertically & resolve platform / ground collisions
+    const prevBottom = p.y + p.h;
+    p.y += p.vy * dt;
+    p.onGround = false;
+
+    // One-way top collision with steel catwalk platforms when falling
+    if (p.vy >= 0) {
+      for (const plat of this.platforms) {
+        const horizOverlap = p.x + p.w > plat.x + 2 && p.x < plat.x + plat.w - 2;
+        if (horizOverlap && prevBottom <= plat.y + 6 && p.y + p.h >= plat.y) {
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+          break;
+        }
+      }
+    }
+
+    // Main floor collision
+    if (p.y + p.h >= floorY) {
+      p.y = floorY - p.h;
+      p.vy = 0;
+      p.onGround = true;
+    }
 
     // Update subtle thermal readout based on movement speed
-    const speed = Math.hypot(this.player.vx, this.player.vy);
-    const temp = (38.2 + (speed / PLAYER_CONFIG.speed) * 14.5 + Math.sin(this.elapsed * 2) * 0.3).toFixed(1);
+    const speed = Math.hypot(p.vx, p.vy * 0.4);
+    const temp = (38.2 + (speed / PLAYER_CONFIG.moveSpeed) * 14.5 + Math.sin(this.elapsed * 2) * 0.3).toFixed(1);
     this.hudThermal.textContent = `${temp}°C`;
   }
 
@@ -192,7 +260,8 @@ class Game {
       this.elapsed,
       this.state,
       this.player,
-      this.particles
+      this.particles,
+      this.platforms
     );
 
     requestAnimationFrame((t) => this.loop(t));

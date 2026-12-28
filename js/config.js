@@ -23,11 +23,24 @@ export const PALETTE = {
 };
 
 export const PLAYER_CONFIG = {
-  radius: 18,
-  speed: 260,
-  accel: 12,
-  friction: 8,
+  width: 30,
+  height: 44,
+  moveSpeed: 300,
+  accel: 18,
+  airAccel: 11,
+  friction: 14,
+  airDrag: 3,
+  gravity: 1550,
+  jumpForce: 620,
+  maxFallSpeed: 980,
 };
+
+// Relative industrial catwalk platforms (fraction of canvas width/height)
+export const PLATFORM_LAYOUT = [
+  { x: 0.14, y: 0.67, w: 0.22, h: 16 },
+  { x: 0.44, y: 0.54, w: 0.24, h: 16 },
+  { x: 0.72, y: 0.66, w: 0.18, h: 16 },
+];
 
 export const PARTICLE_CONFIG = {
   dustCount: 45,

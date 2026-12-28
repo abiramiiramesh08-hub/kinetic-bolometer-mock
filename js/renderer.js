@@ -5,12 +5,13 @@ export class Renderer {
     this.ctx = ctx;
   }
 
-  render(width, height, time, state, player, particles) {
+  render(width, height, time, state, player, particles, platforms = []) {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, width, height);
 
     this.drawBackground(width, height, time);
     this.drawPipesAndGirders(width, height, time);
+    this.drawPlatforms(platforms);
     this.drawFloor(width, height);
     this.drawParticles(particles);
 
@@ -19,6 +20,34 @@ export class Renderer {
     }
 
     this.drawLightingVignette(width, height, time);
+  }
+
+  drawPlatforms(platforms) {
+    const ctx = this.ctx;
+    for (const p of platforms) {
+      // Support brackets underneath
+      ctx.fillStyle = PALETTE.steelDark;
+      ctx.fillRect(p.x + 12, p.y + p.h, 8, 12);
+      ctx.fillRect(p.x + p.w - 20, p.y + p.h, 8, 12);
+
+      // Platform steel deck
+      ctx.fillStyle = PALETTE.steelMid;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+
+      // Top highlight lip
+      ctx.fillStyle = PALETTE.steelLight;
+      ctx.fillRect(p.x, p.y, p.w, 3);
+
+      // Bottom hazard edge
+      ctx.fillStyle = PALETTE.hazardYellow;
+      ctx.fillRect(p.x, p.y + p.h - 3, p.w, 3);
+
+      // Rivets along side
+      ctx.fillStyle = '#0f1318';
+      for (let rx = p.x + 12; rx < p.x + p.w - 8; rx += 24) {
+        ctx.fillRect(rx, p.y + 6, 3, 3);
+      }
+    }
   }
 
   drawBackground(width, height, time) {
@@ -187,52 +216,57 @@ export class Renderer {
 
   drawPlayer(player, time) {
     const ctx = this.ctx;
-    const { x, y } = player;
-    const r = PLAYER_CONFIG.radius;
+    const { x, y, w, h, facing, onGround, vx } = player;
+    const cx = x + w * 0.5;
+    const cy = y + h * 0.5;
 
-    // Ground shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-    ctx.beginPath();
-    ctx.ellipse(x, y + r + 8, r * 1.1, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
+    // Ground/air shadow directly beneath feet when grounded
+    if (onGround) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(cx, y + h + 2, w * 0.65, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle run bob when moving on ground
+    const moving = Math.abs(vx) > 20 && onGround;
+    const bob = moving ? Math.sin(time * 16) * 2.5 : 0;
 
     // Outer ambient glow
-    const glow = ctx.createRadialGradient(x, y, r * 0.4, x, y, r * 2.4);
-    glow.addColorStop(0, 'rgba(56, 189, 248, 0.32)');
+    const glow = ctx.createRadialGradient(cx, cy + bob, 6, cx, cy + bob, 44);
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
     glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
     ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(x, y, r * 2.4, 0, Math.PI * 2);
+    ctx.arc(cx, cy + bob, 44, 0, Math.PI * 2);
     ctx.fill();
 
-    // Armored bolometer chassis
-    ctx.fillStyle = '#26303d';
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // Boots / legs
+    const legSwing = moving ? Math.sin(time * 16) * 5 : 0;
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(x + 4 + legSwing * 0.4, y + h - 10, 9, 10);
+    ctx.fillRect(x + w - 13 - legSwing * 0.4, y + h - 10, 9, 10);
 
-    // Rotating sensor ring
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(time * 1.8);
-    ctx.strokeStyle = PALETTE.amberBright;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.68, -0.7, 0.7);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(0, 0, r * 0.68, Math.PI - 0.7, Math.PI + 0.7);
-    ctx.stroke();
-    ctx.restore();
+    // Industrial torso chassis
+    ctx.fillStyle = '#2d3748';
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x + 3, y + 12 + bob, w - 6, h - 20);
+    ctx.strokeRect(x + 3, y + 12 + bob, w - 6, h - 20);
 
-    // Glowing core
+    // Amber hazard stripe on chest
+    ctx.fillStyle = PALETTE.amber;
+    ctx.fillRect(x + 6, y + 22 + bob, w - 12, 4);
+
+    // Helmet / bolometer head
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(x + 4, y + bob, w - 8, 15);
+    ctx.strokeRect(x + 4, y + bob, w - 8, 15);
+
+    // Glowing cyan visor oriented to facing direction
+    const visorX = facing >= 0 ? x + w - 14 : x + 6;
     ctx.fillStyle = PALETTE.cyan;
-    ctx.beginPath();
-    ctx.arc(x, y, r * 0.34, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.fillRect(visorX, y + 4 + bob, 8, 6);
   }
 
   drawLightingVignette(width, height) {
