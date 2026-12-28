@@ -92,6 +92,11 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Added a **Time Progress Meter** bar next to the countdown timer (cyan → amber → red as time runs low)
 - Updated title screen instructions to clearly summarize movement, jumping, scanning/spinning, and restarting (`R`)
 
+## Phase 19
+- Added **Pause / Resume** (`P` key or HUD `PAUSE` button) with a pause overlay featuring **RESUME**, **RESTART**, and **TITLE** buttons
+- Added **Defeat** (on timeout) and **Final Victory** screens with instant restart (`R` or button)
+- Final Victory screen after completing all 3 levels displays cumulative **TOTAL TIME**, **LEVELS (3/3)**, **HEAT FOUND**, and **WIND PEAK**
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

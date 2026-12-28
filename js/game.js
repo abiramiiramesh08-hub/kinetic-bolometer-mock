@@ -21,6 +21,11 @@ class Game {
     this.hudWindBar = document.getElementById('hud-wind-bar');
     this.hudWindLabel = document.getElementById('hud-wind-label');
     this.restartBtn = document.getElementById('restart-btn');
+    this.pauseBtn = document.getElementById('pause-btn');
+    this.pauseOverlay = document.getElementById('pause-overlay');
+    this.resumeBtn = document.getElementById('resume-btn');
+    this.pauseRestartBtn = document.getElementById('pause-restart-btn');
+    this.pauseTitleBtn = document.getElementById('pause-title-btn');
     this.startBtn = document.getElementById('start-btn');
 
     this.completeOverlay = document.getElementById('level-complete-overlay');
@@ -44,6 +49,9 @@ class Game {
     this.gearSequenceWarningTimer = 0;
     this.levelTimeLeft = LEVELS[0].timeLimit || 90;
     this.levelFailed = false;
+    this.isPaused = false;
+    this.runTotalTime = 0;
+    this.runHeatDetected = 0;
     this.feedbackFlash = { color: '#4ade80', alpha: 0 };
 
     this.keys = new Set();
@@ -100,6 +108,24 @@ class Game {
     if (this.restartBtn) {
       this.restartBtn.addEventListener('click', () => this.loadLevel(this.currentLevelIndex));
     }
+    if (this.pauseBtn) {
+      this.pauseBtn.addEventListener('click', () => this.togglePause());
+    }
+    if (this.resumeBtn) {
+      this.resumeBtn.addEventListener('click', () => this.togglePause(false));
+    }
+    if (this.pauseRestartBtn) {
+      this.pauseRestartBtn.addEventListener('click', () => {
+        this.togglePause(false);
+        this.loadLevel(this.currentLevelIndex);
+      });
+    }
+    if (this.pauseTitleBtn) {
+      this.pauseTitleBtn.addEventListener('click', () => {
+        this.togglePause(false);
+        this.showTitle();
+      });
+    }
     if (this.nextLevelBtn) {
       this.nextLevelBtn.addEventListener('click', () => this.advanceFromCompleteOverlay());
     }
@@ -124,7 +150,12 @@ class Game {
         return;
       }
       if (key === 'r' && this.state === GAME_STATES.PLAYING) {
+        this.togglePause(false);
         this.loadLevel(this.currentLevelIndex);
+        return;
+      }
+      if (key === 'p' && this.state === GAME_STATES.PLAYING && !this.levelCompleteShown) {
+        this.togglePause();
         return;
       }
 
@@ -234,6 +265,17 @@ class Game {
     }
   }
 
+  togglePause(forceState = null) {
+    this.isPaused = typeof forceState === 'boolean' ? forceState : !this.isPaused;
+    if (this.pauseOverlay) {
+      this.pauseOverlay.classList.toggle('visible', this.isPaused);
+      this.pauseOverlay.classList.toggle('hidden', !this.isPaused);
+    }
+    if (this.pauseBtn) {
+      this.pauseBtn.textContent = this.isPaused ? 'RESUME' : 'PAUSE';
+    }
+  }
+
   triggerFlash(color, alpha = 0.65) {
     this.feedbackFlash.color = color;
     this.feedbackFlash.alpha = alpha;
@@ -254,6 +296,9 @@ class Game {
     this.gearSequenceWarningTimer = 0;
     this.levelTimeLeft = LEVELS[0].timeLimit || 90;
     this.levelFailed = false;
+    this.isPaused = false;
+    this.runTotalTime = 0;
+    this.runHeatDetected = 0;
     this.feedbackFlash = { color: '#4ade80', alpha: 0 };
     this.windStreaks = [];
     this.sensor.active = false;
@@ -271,6 +316,8 @@ class Game {
     } else if (this.currentLevelIndex < LEVELS.length - 1) {
       this.loadLevel(this.currentLevelIndex + 1);
     } else {
+      this.runTotalTime = 0;
+      this.runHeatDetected = 0;
       this.loadLevel(0);
     }
   }
@@ -373,7 +420,7 @@ class Game {
       }
     }
 
-    if (this.state !== GAME_STATES.PLAYING) return;
+    if (this.state !== GAME_STATES.PLAYING || this.isPaused) return;
 
     // Decay visual alignment feedback flash
     if (this.feedbackFlash.alpha > 0) {
@@ -383,6 +430,7 @@ class Game {
     // Countdown level timer while chamber is active
     if (!this.levelCompleteShown) {
       this.levelTimeLeft = Math.max(0, this.levelTimeLeft - dt);
+      this.runTotalTime += dt;
       const timeLimit = this.getCurrentLevel().timeLimit || 90;
       const timeFrac = Math.max(0, Math.min(1, this.levelTimeLeft / timeLimit));
       if (this.hudTimer) {
@@ -805,15 +853,25 @@ class Game {
     if (objectivesComplete && playerAtExit && !this.levelCompleteShown) {
       this.levelCompleteShown = true;
       this.levelFailed = false;
+      this.runHeatDetected += detectedCount;
       soundFX.playComplete();
       this.triggerFlash('#4ade80', 0.7);
       if (this.completeSummary) {
-        this.completeSummary.innerHTML = [
-          `<div class="summary-item"><span>TIME LEFT</span><strong>${this.formatTime(this.levelTimeLeft)}</strong></div>`,
-          `<div class="summary-item"><span>TARGETS</span><strong>${detectedCount}/${this.heatSources.length}</strong></div>`,
-          `<div class="summary-item"><span>GEARS</span><strong>${activatedGears}/${this.gearTrains.length}</strong></div>`,
-          `<div class="summary-item"><span>WIND PEAK</span><strong>${Math.round(this.windPeak * 100)}%</strong></div>`,
-        ].join('');
+        if (this.currentLevelIndex === LEVELS.length - 1) {
+          this.completeSummary.innerHTML = [
+            `<div class="summary-item"><span>TOTAL TIME</span><strong>${this.formatTime(this.runTotalTime)}</strong></div>`,
+            `<div class="summary-item"><span>LEVELS</span><strong>${LEVELS.length}/${LEVELS.length}</strong></div>`,
+            `<div class="summary-item"><span>HEAT FOUND</span><strong>${this.runHeatDetected}</strong></div>`,
+            `<div class="summary-item"><span>WIND PEAK</span><strong>${Math.round(this.windPeak * 100)}%</strong></div>`,
+          ].join('');
+        } else {
+          this.completeSummary.innerHTML = [
+            `<div class="summary-item"><span>TIME LEFT</span><strong>${this.formatTime(this.levelTimeLeft)}</strong></div>`,
+            `<div class="summary-item"><span>TARGETS</span><strong>${detectedCount}/${this.heatSources.length}</strong></div>`,
+            `<div class="summary-item"><span>GEARS</span><strong>${activatedGears}/${this.gearTrains.length}</strong></div>`,
+            `<div class="summary-item"><span>WIND PEAK</span><strong>${Math.round(this.windPeak * 100)}%</strong></div>`,
+          ].join('');
+        }
       }
       if (this.currentLevelIndex === 0) {
         this.level2Unlocked = true;
