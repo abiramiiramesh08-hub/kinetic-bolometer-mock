@@ -12,6 +12,7 @@ class Game {
     this.hudOverlay = document.getElementById('hud-overlay');
     this.hudLevel = document.getElementById('hud-level');
     this.hudTimer = document.getElementById('hud-timer');
+    this.hudTimeBar = document.getElementById('hud-time-bar');
     this.hudGears = document.getElementById('hud-gears');
     this.hudStatus = document.getElementById('hud-status');
     this.hudTargets = document.getElementById('hud-targets');
@@ -382,9 +383,16 @@ class Game {
     // Countdown level timer while chamber is active
     if (!this.levelCompleteShown) {
       this.levelTimeLeft = Math.max(0, this.levelTimeLeft - dt);
+      const timeLimit = this.getCurrentLevel().timeLimit || 90;
+      const timeFrac = Math.max(0, Math.min(1, this.levelTimeLeft / timeLimit));
       if (this.hudTimer) {
         this.hudTimer.textContent = this.formatTime(this.levelTimeLeft);
         this.hudTimer.classList.toggle('danger', this.levelTimeLeft <= 20);
+      }
+      if (this.hudTimeBar) {
+        this.hudTimeBar.style.width = `${Math.round(timeFrac * 100)}%`;
+        this.hudTimeBar.classList.toggle('gust', timeFrac <= 0.45 && timeFrac > 0.2);
+        this.hudTimeBar.classList.toggle('low', timeFrac <= 0.2);
       }
       if (this.levelTimeLeft <= 0) {
         this.levelCompleteShown = true;
@@ -868,6 +876,14 @@ class Game {
     this.lastTime = timestamp;
 
     this.update(dt);
+    const totalObj = this.heatSources.length
+      + (this.getCurrentLevel().requireGearSequence ? 2 : 0)
+      + this.relaySensors.length;
+    const doneObj = this.heatSources.filter((h) => h.detected).length
+      + (this.getCurrentLevel().requireGearSequence ? this.gearSequenceStep : 0)
+      + this.relayStep;
+    const coreCharge = totalObj > 0 ? Math.min(1, doneObj / totalObj) : 0;
+
     this.renderer.render(
       this.width,
       this.height,
@@ -885,6 +901,7 @@ class Game {
         windCoreTheme: this.getCurrentLevel().windCoreTheme,
         centralCore: this.getCurrentLevel().centralCore,
         corePowered: this.gearSequenceUnlocked,
+        coreCharge,
         relaySensors: this.relaySensors,
         feedbackFlash: this.feedbackFlash,
         exitGate: this.exitGate,

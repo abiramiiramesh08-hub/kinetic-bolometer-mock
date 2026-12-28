@@ -86,6 +86,12 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Each activated gear transfers counter-rotation and inverse radius-ratio speed to its connected neighbouring gears
 - Completing the gear activation mechanism powers up the **Central Energy Core** (`corePowered`), intensifying its glow and pulse rate
 
+## Phase 18
+- Unified jumping, radiant sensor aiming, heat detection, sequenced gear activation, relay sensors, and dynamic wind gusts
+- **Gradual Central Core Activation**: `coreCharge` scales from `0` to `1` as each objective completes, smoothly increasing the core's glow and pulse speed
+- Added a **Time Progress Meter** bar next to the countdown timer (cyan → amber → red as time runs low)
+- Updated title screen instructions to clearly summarize movement, jumping, scanning/spinning, and restarting (`R`)
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 
