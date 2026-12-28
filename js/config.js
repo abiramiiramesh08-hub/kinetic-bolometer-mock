@@ -92,6 +92,7 @@ export const LEVELS = [
   {
     id: 1,
     name: 'COBALT INTAKE',
+    timeLimit: 90,
     platforms: PLATFORM_LAYOUT,
     nodePos: SENSOR_CONFIG.nodePos,
     heatSources: HEAT_SOURCES_LAYOUT,
@@ -101,6 +102,7 @@ export const LEVELS = [
   {
     id: 2,
     name: 'THE TWIN GEAR CHAMBERS',
+    timeLimit: 120,
     // Two connected chamber lanes with upper & lower routes, safe landings, and moving platforms
     platforms: [
       // Lower route (safe landings + horizontal shuttle)

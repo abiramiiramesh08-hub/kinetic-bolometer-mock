@@ -34,6 +34,15 @@ export class Renderer {
       }
     }
 
+    if (options.feedbackFlash && options.feedbackFlash.alpha > 0.01) {
+      ctx.save();
+      ctx.strokeStyle = options.feedbackFlash.color;
+      ctx.globalAlpha = options.feedbackFlash.alpha;
+      ctx.lineWidth = 14;
+      ctx.strokeRect(0, 0, width, height);
+      ctx.restore();
+    }
+
     this.drawLightingVignette(width, height, time);
   }
 

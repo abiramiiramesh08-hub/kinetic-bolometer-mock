@@ -60,6 +60,12 @@ A 2D HTML5 Canvas game set in an underground cobalt industrial facility.
 - Gears gain momentum automatically during gusts (and spin up faster with the radiant sensor beam) and gradually lose momentum during calm periods
 - Live **WIND** energy meter bar and `CALM` / `GUST` indicator added to the HUD, paired with chamber-wide gust streaks
 
+## Phase 13
+- Reasonable countdown level timer (`90s` for Level 1, `120s` for Level 2) with danger highlighting under 20 seconds and timeout retry screen
+- Live HUD counters for detected targets (`HEAT`), activated gears (`GEARS X/Y`), wind energy (`WIND`), and timer (`TIME`)
+- Visual screen-edge feedback flash and synthesized Web Audio API sound effects (`js/audio.js`) for successful locks, sequence errors, and level completion
+- Quick **RESTART** button in the HUD (plus `R` key shortcut) and on the timeout overlay
+
 ## Running Locally
 Because the game uses ES modules, serve the folder over HTTP:
 

@@ -1,3 +1,4 @@
+import { soundFX } from './audio.js';
 import { GAME_STATES, GEAR_TRAIN_CONFIG, HEAT_SOURCES_LAYOUT, LEVELS, PARTICLE_CONFIG, PLATFORM_LAYOUT, PLAYER_CONFIG, SENSOR_CONFIG, WIND_CONFIG } from './config.js';
 import { Renderer } from './renderer.js';
 
@@ -10,12 +11,15 @@ class Game {
     this.titleOverlay = document.getElementById('title-overlay');
     this.hudOverlay = document.getElementById('hud-overlay');
     this.hudLevel = document.getElementById('hud-level');
+    this.hudTimer = document.getElementById('hud-timer');
+    this.hudGears = document.getElementById('hud-gears');
     this.hudStatus = document.getElementById('hud-status');
     this.hudTargets = document.getElementById('hud-targets');
     this.hudHeatCount = document.getElementById('hud-heat-count');
     this.hudThermal = document.getElementById('hud-thermal');
     this.hudWindBar = document.getElementById('hud-wind-bar');
     this.hudWindLabel = document.getElementById('hud-wind-label');
+    this.restartBtn = document.getElementById('restart-btn');
     this.startBtn = document.getElementById('start-btn');
 
     this.completeOverlay = document.getElementById('level-complete-overlay');
@@ -36,6 +40,9 @@ class Game {
     this.gearSequenceStep = 0;
     this.gearSequenceUnlocked = false;
     this.gearSequenceWarningTimer = 0;
+    this.levelTimeLeft = LEVELS[0].timeLimit || 90;
+    this.levelFailed = false;
+    this.feedbackFlash = { color: '#4ade80', alpha: 0 };
 
     this.keys = new Set();
     this.jumpQueued = false;
@@ -83,6 +90,9 @@ class Game {
     window.addEventListener('resize', () => this.handleResize());
 
     this.startBtn.addEventListener('click', () => this.startGame());
+    if (this.restartBtn) {
+      this.restartBtn.addEventListener('click', () => this.loadLevel(this.currentLevelIndex));
+    }
     if (this.nextLevelBtn) {
       this.nextLevelBtn.addEventListener('click', () => this.advanceFromCompleteOverlay());
     }
@@ -104,6 +114,10 @@ class Game {
       }
       if (key === 'enter' && this.levelCompleteShown) {
         this.advanceFromCompleteOverlay();
+        return;
+      }
+      if (key === 'r' && this.state === GAME_STATES.PLAYING) {
+        this.loadLevel(this.currentLevelIndex);
         return;
       }
 
@@ -200,12 +214,27 @@ class Game {
     }
   }
 
+  triggerFlash(color, alpha = 0.65) {
+    this.feedbackFlash.color = color;
+    this.feedbackFlash.alpha = alpha;
+  }
+
+  formatTime(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    const mins = Math.floor(s / 60);
+    const secs = s % 60;
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+
   loadLevel(index) {
     this.currentLevelIndex = Math.max(0, Math.min(LEVELS.length - 1, index));
     this.levelCompleteShown = false;
     this.gearSequenceStep = 0;
     this.gearSequenceUnlocked = false;
     this.gearSequenceWarningTimer = 0;
+    this.levelTimeLeft = LEVELS[0].timeLimit || 90;
+    this.levelFailed = false;
+    this.feedbackFlash = { color: '#4ade80', alpha: 0 };
     this.windStreaks = [];
     this.sensor.active = false;
     if (this.completeOverlay) {
@@ -217,7 +246,9 @@ class Game {
   }
 
   advanceFromCompleteOverlay() {
-    if (this.currentLevelIndex === 0 && this.level2Unlocked) {
+    if (this.levelFailed) {
+      this.loadLevel(this.currentLevelIndex);
+    } else if (this.currentLevelIndex === 0 && this.level2Unlocked) {
       this.loadLevel(1);
     } else {
       this.loadLevel(0);
@@ -323,6 +354,35 @@ class Game {
     }
 
     if (this.state !== GAME_STATES.PLAYING) return;
+
+    // Decay visual alignment feedback flash
+    if (this.feedbackFlash.alpha > 0) {
+      this.feedbackFlash.alpha = Math.max(0, this.feedbackFlash.alpha - dt * 2.2);
+    }
+
+    // Countdown level timer while chamber is active
+    if (!this.levelCompleteShown) {
+      this.levelTimeLeft = Math.max(0, this.levelTimeLeft - dt);
+      if (this.hudTimer) {
+        this.hudTimer.textContent = this.formatTime(this.levelTimeLeft);
+        this.hudTimer.classList.toggle('danger', this.levelTimeLeft <= 20);
+      }
+      if (this.levelTimeLeft <= 0) {
+        this.levelCompleteShown = true;
+        this.levelFailed = true;
+        soundFX.playError();
+        this.triggerFlash('#f87171', 0.85);
+        if (this.completeTag) this.completeTag.textContent = 'SECTOR TIMEOUT';
+        if (this.completeTitle) this.completeTitle.innerHTML = 'CALIBRATION<br /><span>FAILED</span>';
+        if (this.completeSubtitle) this.completeSubtitle.textContent = 'TRY AGAIN BEFORE TIME RUNS OUT';
+        if (this.nextLevelBtn) this.nextLevelBtn.innerHTML = '<span class="btn-led"></span>RESTART LEVEL';
+        if (this.completeOverlay) {
+          this.completeOverlay.classList.remove('hidden');
+          this.completeOverlay.classList.add('visible');
+        }
+        return;
+      }
+    }
 
     const p = this.player;
 
@@ -466,6 +526,8 @@ class Game {
           hs.reveal = Math.min(1, hs.reveal + dt * 2.2);
           if (hs.reveal >= 1) {
             hs.detected = true;
+            soundFX.playSuccess();
+            this.triggerFlash('#4ade80', 0.55);
           }
         } else {
           hs.reveal = Math.max(0, hs.reveal - dt * 1.4);
@@ -588,10 +650,16 @@ class Game {
           if (driveGear.seqOrder === this.gearSequenceStep + 1) {
             driveGear.seqDone = true;
             this.gearSequenceStep += 1;
+            soundFX.playSuccess();
+            this.triggerFlash('#38bdf8', 0.5);
             if (this.gearSequenceStep >= 2) {
               this.gearSequenceUnlocked = true;
             }
           } else if (driveGear.seqOrder > this.gearSequenceStep + 1) {
+            if (this.gearSequenceWarningTimer <= 0.1) {
+              soundFX.playError();
+              this.triggerFlash('#f87171', 0.55);
+            }
             driveGear.seqWarning = true;
             this.gearSequenceWarningTimer = 1.0;
           }
@@ -638,11 +706,23 @@ class Game {
       this.gearSequenceWarningTimer = Math.max(0, this.gearSequenceWarningTimer - dt);
     }
 
+    // Update HUD activated gears counter
+    const activatedGears = this.gearTrains.filter((train) => {
+      const dg = train[0];
+      return dg && Math.abs(dg.omega) >= 0.8;
+    }).length;
+    if (this.hudGears) {
+      this.hudGears.textContent = `${activatedGears}/${this.gearTrains.length}`;
+    }
+
     // Unlock next area when all heat targets are found (and gear sequence is complete if required)
     const allFound = detectedCount === this.heatSources.length && this.heatSources.length > 0;
     const sequenceReady = !level.requireGearSequence || this.gearSequenceUnlocked;
     if (allFound && sequenceReady && !this.levelCompleteShown) {
       this.levelCompleteShown = true;
+      this.levelFailed = false;
+      soundFX.playComplete();
+      this.triggerFlash('#4ade80', 0.7);
       if (this.currentLevelIndex === 0) {
         this.level2Unlocked = true;
         if (this.completeTag) this.completeTag.textContent = 'CHAMBER 01 CLEARED';
@@ -707,7 +787,7 @@ class Game {
       this.heatSources,
       this.gearTrain,
       this.windStreaks,
-      { twinLanes: this.getCurrentLevel().twinLanes }
+      { twinLanes: this.getCurrentLevel().twinLanes, feedbackFlash: this.feedbackFlash }
     );
 
     requestAnimationFrame((t) => this.loop(t));
